@@ -1,0 +1,16 @@
+[
+  {
+    "title": "Add portfolio projects without the admin panel",
+    "summary": "Maintainers' agents and a workflow can add and edit portfolio projects.",
+    "body": "Today a project gets into the portfolio only through the admin panel, in a browser. Give maintainers two more ways that run the same code as the panel: MCP tools (`list_projects`, `create_project`, `update_project`) behind a maintainer-only token scope `projects:write`, and a project file in the repo imported by a manual workflow (dry run first). `/admin` stays closed to tokens.",
+    "area": "api",
+    "size": "M",
+    "skills": ["TypeScript"],
+    "criteria": [
+      "Only a maintainer can make a token with projects:write, and the role is checked on every call",
+      "A new project is a draft unless it says otherwise",
+      "Every /admin route still answers 401 to a token",
+      "A project file imports with a dry run first, then --apply"
+    ]
+  }
+]

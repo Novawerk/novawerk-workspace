@@ -27,7 +27,8 @@
     "provision:member": "tsx scripts/provision-member.ts",
     "backup": "bash scripts/backup.sh",
     "demo:pipeline": "tsx scripts/demo-pipeline.ts",
-    "import:tasks": "tsx scripts/import-tasks.ts"
+    "import:tasks": "tsx scripts/import-tasks.ts",
+    "import:project": "tsx scripts/import-project.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
