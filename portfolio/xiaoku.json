@@ -1,0 +1,9 @@
+{
+  "slug": "xiaoku",
+  "title": "Xiaoku (小酷)",
+  "tagline": "An AI companion for everyday moments, from a counseling practice.",
+  "description": "QM, a queer counseling center in Shanghai, builds Xiaoku: an AI companion you can talk to any time, with no appointment. It brings counseling's care for boundaries and safety into everyday talk, and opens a path to a real therapist when someone needs more.",
+  "body": "The need to talk rarely arrives on a schedule. It can be late. A friend is busy. The next counseling session is days away. Some people are not ready for counseling yet.\n\nXiaoku is for those moments. It is an AI companion from QM, a queer counseling center in Shanghai that has worked with clients in person and online for years. You open it when you need it, without an appointment and at a lower cost.\n\nGeneral chatbots are clever, but in a sensitive conversation a reply that sounds wise can still hurt. Xiaoku carries what counselors care about: careful language, clear boundaries and safety first. It does not diagnose. When someone wants a deeper human connection, or needs a professional assessment, Xiaoku points them to a therapist at the same practice.\n\n**How it started.** QM's founder, a therapist with no engineering background, built the first versions herself over four months with AI coding tools. The ideas kept growing, but the project would not come together. She asked for engineering help on Xiaohongshu and found Novawerk. Now we build it together: we bring the engineering judgment, she brings the counseling and product judgment.\n\n**Where it is.** The app is in closed testing, aiming at a first iOS release in mainland China.",
+  "status": "building",
+  "year": 2026
+}

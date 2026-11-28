@@ -58,7 +58,9 @@ accounts, DNS, secrets), `runbook.md` (operations, restore), `security.md`, `ana
   (`isMaintainer()` in `@nw/db`, `mayOpenAdminPanel()` in `apps/api/src/auth.ts`). The board's
   `contributor_*` columns point at `members`. Task board rules live in `@nw/tasks`; see
   `docs/architecture.md`, "Contributor task board". One session cookie (`nw_session`) for the
-  site, the admin panel and the API; personal access tokens never reach `/admin`. Tests in
+  site, the admin panel and the API; personal access tokens never reach `/admin`. A maintainer's
+  token with `projects:write` adds and edits portfolio projects over MCP only (`create_project`);
+  `portfolio/<slug>.json` and the Import project workflow do the same from the repo. Tests in
   `apps/api/test/admin-access.test.ts` walk every `/admin` route: keep them passing.
 - **Outbound email is gated.** Anything sent to someone outside Novawerk goes into `outbox`
   and waits for a maintainer's approval:
@@ -135,6 +137,7 @@ pnpm post new|check|render|sync|pull   # posts written in the repo (posts/README
 pnpm video list|new|<project> render   # videos in videos/projects (videos/README.md)
 pnpm provision:member <id> "<Name>" <google-email> [--admin]   # prints SQL; runs nothing (--admin: maintainer)
 pnpm import:tasks <file.json> [--member <id>] [--apply]   # publish a list of tasks; dry-run by default
+pnpm import:project portfolio/<slug>.json [--member <id>] [--apply]   # add or update a portfolio project; dry-run by default
 pnpm demo:pipeline                     # sponsor pipeline + outbox gate, offline (PGlite, stubbed Claude)
 DATABASE_URL=… pnpm backup             # pg_dump; restore by hand (docs/runbook.md)
 ```

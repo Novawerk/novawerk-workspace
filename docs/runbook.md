@@ -85,6 +85,14 @@ agent workflow.
 3. Add `--apply` to publish them all in one transaction, or none (the same checks run again). It
    prints the new `NW-<n>` ids. Use the production URL only when you mean it.
 
+## Add a portfolio project without the admin panel
+
+A project can also be a file, `portfolio/<slug>.json` (`portfolio/README.md`). Merge it, then
+run the **Import project** workflow from the Actions tab: `apply` off first (it checks the file
+and the member, and says whether it creates or updates), then `apply` on. Locally the same is
+`pnpm import:project <file> [--member <id>] [--apply]` with `DATABASE_URL`. A maintainer's agent
+can do it over MCP too (`create_project`, token scope `projects:write`).
+
 ## The task board and GitHub
 
 - **A PR didn't move its task.** Check that it names the task (`Task: NW-42` in the body, or
