@@ -567,7 +567,8 @@ export function useSendNewsletterIssue() {
   return useMutation({
     mutationFn: async ({ id, recipients }: { id: string; recipients: number }) => {
       let progress = await dataSource.sendNewsletterIssue(id, recipients)
-      while (progress.status === "sending" && !progress.error && progress.remaining + progress.sending > 0) {
+      // Stop when a batch failed, or when only another tab's batch is still out: no busy loop.
+      while (progress.status === "sending" && !progress.error && progress.remaining > 0) {
         progress = await dataSource.sendNewsletterIssue(id, recipients)
       }
       return progress
