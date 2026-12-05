@@ -22,6 +22,7 @@ import type {
   IntakeChatDeps,
   IntakeTrigger,
   NewsletterConfirmationSender,
+  NewsletterIssueSender,
   OutboxSender,
   PromoTrigger,
   SignInCodeSender,
@@ -64,6 +65,7 @@ export function makeApp(
     sendSignInCode?: SignInCodeSender;
     sendWelcome?: WelcomeSender;
     sendNewsletterConfirmation?: NewsletterConfirmationSender;
+    newsletterIssues?: NewsletterIssueSender;
     inboundMail?: InboundMailOptions;
     githubOAuth?: GitHubOAuth;
     githubApi?: GitHubApi;
@@ -98,6 +100,7 @@ export function makeApp(
     ...(opts.sendSignInCode ? { sendSignInCode: opts.sendSignInCode } : {}),
     ...(opts.sendWelcome ? { sendWelcome: opts.sendWelcome } : {}),
     ...(opts.sendNewsletterConfirmation ? { sendNewsletterConfirmation: opts.sendNewsletterConfirmation } : {}),
+    ...(opts.newsletterIssues ? { newsletterIssues: opts.newsletterIssues } : {}),
     ...(opts.inboundMail ? { inboundMail: opts.inboundMail } : {}),
     ...(opts.githubOAuth ? { githubOAuth: opts.githubOAuth } : {}),
     ...(opts.githubApi ? { githubApi: opts.githubApi } : {}),

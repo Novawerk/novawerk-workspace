@@ -11,6 +11,8 @@ import {
   isReservedHandle,
   type DocumentUploadInput,
   type ImageUploadInput,
+  type NewsletterIssueInput,
+  type NewsletterIssuePatch,
 } from "@nw/contracts"
 
 import { ApiError, call, callText } from "./api"
@@ -55,6 +57,8 @@ import type {
   Me,
   Member,
   MemberApplication,
+  NewsletterIssue,
+  NewsletterSendProgress,
   MemberCreateInput,
   MemberPatch,
   OutboxApproveResult,
@@ -179,6 +183,18 @@ export interface AdminDataSource {
   listSubscribers(): Promise<Subscriber[]>
   /** CSV of everyone confirmed and not unsubscribed. */
   exportSubscribers(): Promise<string>
+  /** Someone asked by email to stop: only the "unsubscribed" marker stays. */
+  unsubscribeSubscriber(id: number): Promise<void>
+  /** How many confirmed subscribers an issue would go to now. */
+  newsletterAudience(): Promise<{ confirmed: number }>
+  listNewsletterIssues(): Promise<NewsletterIssue[]>
+  createNewsletterIssue(input: NewsletterIssueInput): Promise<NewsletterIssue>
+  updateNewsletterIssue(id: string, patch: NewsletterIssuePatch): Promise<NewsletterIssue>
+  deleteNewsletterIssue(id: string): Promise<void>
+  /** To the signed-in maintainer's own novawerk.io inbox. */
+  testNewsletterIssue(id: string): Promise<{ to: string }>
+  /** Approves a draft and sends, or goes on sending. `recipients`: the confirmed count the maintainer saw. */
+  sendNewsletterIssue(id: string, recipients: number): Promise<NewsletterSendProgress>
   listDocuments(): Promise<DocumentRow[]>
 
   /** Tickets to upload one file straight to Vercel Blob (see ./uploads.ts). */
@@ -297,6 +313,19 @@ const liveSource: AdminDataSource = {
   addFinanceEntry: (input) => call(admin.finance.$post({ json: input })),
   listSubscribers: () => call(admin.subscribers.$get()),
   exportSubscribers: () => callText(admin.subscribers.export.$get()),
+  unsubscribeSubscriber: async (id) => {
+    await call(admin.subscribers[":id"].unsubscribe.$post({ param: { id: String(id) } }))
+  },
+  newsletterAudience: () => call(admin.newsletter.audience.$get()),
+  listNewsletterIssues: () => call(admin.newsletter.issues.$get()),
+  createNewsletterIssue: (input) => call(admin.newsletter.issues.$post({ json: input })),
+  updateNewsletterIssue: (id, patch) => call(admin.newsletter.issues[":id"].$patch({ param: { id }, json: patch })),
+  deleteNewsletterIssue: async (id) => {
+    await call(admin.newsletter.issues[":id"].$delete({ param: { id } }))
+  },
+  testNewsletterIssue: (id) => call(admin.newsletter.issues[":id"].test.$post({ param: { id } })),
+  sendNewsletterIssue: (id, recipients) =>
+    call(admin.newsletter.issues[":id"].send.$post({ param: { id }, json: { recipients } })),
   listDocuments: () => call(admin.documents.$get()),
 
   imageTicket: (file) => call(admin.uploads.image.$post({ json: file })),
@@ -327,6 +356,7 @@ const store = {
   partners: new Map(SAMPLE_PARTNERS.map((p) => [p.id, { ...p }])),
   finance: [...SAMPLE_FINANCE],
   subscribers: [...SAMPLE_SUBSCRIBERS],
+  newsletterIssues: [] as NewsletterIssue[],
   documents: [...SAMPLE_DOCUMENTS] as DocumentRow[],
   posts: new Map(SAMPLE_POSTS.map((p) => [p.id, structuredClone(p)])),
   deliverables: SAMPLE_DELIVERABLES.map((d) => ({ ...d })),
@@ -1046,6 +1076,77 @@ const sampleSource: AdminDataSource = {
     await delay()
     const rows = store.subscribers.filter((s) => s.status === "confirmed").reverse()
     return ["email,source,confirmed_at", ...rows.map((r) => `${r.email},${r.source},${r.confirmedAt}`), ""].join("\r\n")
+  },
+  unsubscribeSubscriber: async (id) => {
+    await delay()
+    const row = store.subscribers.find((s) => s.id === id)
+    if (!row) refuse("Not found", undefined, 404)
+    row.status = "unsubscribed"
+    row.confirmedAt = null
+  },
+  newsletterAudience: async () => {
+    await delay()
+    return { confirmed: store.subscribers.filter((s) => s.status === "confirmed").length }
+  },
+  listNewsletterIssues: async () => {
+    await delay()
+    return [...store.newsletterIssues].sort(byNewest)
+  },
+  createNewsletterIssue: async (input) => {
+    await delay()
+    const at = nowIso()
+    const row: NewsletterIssue = {
+      id: crypto.randomUUID(),
+      subject: input.subject.trim(),
+      body: input.body.trim(),
+      status: "draft",
+      createdBy: SAMPLE_ME.id,
+      approvedBy: null,
+      approvedAt: null,
+      sentAt: null,
+      createdAt: at,
+      updatedAt: at,
+      deliveries: { sent: 0, failed: 0, sending: 0 },
+    }
+    store.newsletterIssues.push(row)
+    return { ...row }
+  },
+  updateNewsletterIssue: async (id, patch) => {
+    await delay()
+    const row = store.newsletterIssues.find((i) => i.id === id)
+    if (!row) refuse("Not found", undefined, 404)
+    if (row.status !== "draft") refuse("Only a draft can be edited", undefined, 409)
+    Object.assign(row, { ...patch, updatedAt: nowIso() })
+    return { ...row }
+  },
+  deleteNewsletterIssue: async (id) => {
+    await delay()
+    const row = store.newsletterIssues.find((i) => i.id === id)
+    if (row && row.status !== "draft") refuse("Only a draft can be deleted", undefined, 409)
+    store.newsletterIssues = store.newsletterIssues.filter((i) => i.id !== id)
+  },
+  testNewsletterIssue: async () => {
+    await delay()
+    return { to: SAMPLE_ME.email }
+  },
+  sendNewsletterIssue: async (id, recipients) => {
+    await delay(600)
+    const row = store.newsletterIssues.find((i) => i.id === id)
+    if (!row) refuse("Not found", undefined, 404)
+    const confirmed = store.subscribers.filter((s) => s.status === "confirmed").length
+    if (row.status === "draft" && confirmed !== recipients) {
+      refuse(`The list changed: it has ${confirmed} confirmed subscribers now.`, undefined, 409)
+    }
+    const at = nowIso()
+    Object.assign(row, {
+      status: "sent",
+      approvedBy: row.approvedBy ?? SAMPLE_ME.id,
+      approvedAt: row.approvedAt ?? at,
+      sentAt: at,
+      updatedAt: at,
+      deliveries: { sent: confirmed, failed: 0, sending: 0 },
+    })
+    return { status: "sent", sent: confirmed, failed: 0, sending: 0, remaining: 0, error: null }
   },
   listDocuments: async () => {
     await delay()

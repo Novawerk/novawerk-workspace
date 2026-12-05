@@ -10,11 +10,12 @@ import { PageHeader } from "@nw/ui/compound/page-header"
 import { Badge } from "@nw/ui/core/components/ui/badge"
 import { Button } from "@nw/ui/core/components/ui/button"
 
+import { ConfirmAction } from "@/components/inbox/confirm-action"
 import { Page } from "@/components/page"
 import { dataSource } from "@/lib/data-source"
 import { errorMessage } from "@/lib/errors"
 import { formatDateTime, formatRelative, todayIso } from "@/lib/format"
-import { subscribersQueryOptions } from "@/lib/queries"
+import { subscribersQueryOptions, useUnsubscribeSubscriber } from "@/lib/queries"
 import type { Subscriber, SubscriberStatus } from "@/lib/types"
 
 export const Route = createFileRoute("/_app/subscribers")({
@@ -66,7 +67,37 @@ const columns: ColumnDef<Subscriber>[] = [
     size: 140,
     meta: from2xl,
   },
+  {
+    id: "actions",
+    header: () => <span className="sr-only">Actions</span>,
+    cell: ({ row }) => (row.original.status === "unsubscribed" ? null : <UnsubscribeButton subscriber={row.original} />),
+    size: 120,
+    enableSorting: false,
+  },
 ]
+
+/** For someone who wrote to info@ asking to stop: the same as their own unsubscribe link. */
+function UnsubscribeButton({ subscriber }: { subscriber: Subscriber }) {
+  const unsubscribe = useUnsubscribeSubscriber()
+  return (
+    <ConfirmAction
+      trigger={
+        <Button variant="ghost" size="sm" disabled={unsubscribe.isPending}>
+          Unsubscribe
+        </Button>
+      }
+      title={`Unsubscribe ${subscriber.email}?`}
+      description="Do this when someone asks us by email. They get no more issues; we keep only the unsubscribed marker."
+      confirmLabel="Unsubscribe"
+      onConfirm={() =>
+        unsubscribe.mutate(subscriber.id, {
+          onSuccess: () => toast.success(`Unsubscribed ${subscriber.email}`),
+          onError: (err) => toast.error("We couldn't unsubscribe them", { description: errorMessage(err) }),
+        })
+      }
+    />
+  )
+}
 
 const STATUS: Record<SubscriberStatus, { label: string; className: string; title: string }> = {
   confirmed: {
@@ -153,7 +184,8 @@ function SubscribersPage() {
       />
       <p className="text-xs text-muted-foreground">
         Signing up sends a confirmation email; only people who click it are confirmed. The CSV holds only
-        confirmed people. Unsubscribing keeps the row as a marker, so we never email them again.
+        confirmed people. Unsubscribing keeps the row as a marker, so we never email them again. Issues are
+        written and sent under Newsletter.
       </p>
     </Page>
   )

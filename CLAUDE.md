@@ -71,7 +71,9 @@ accounts, DNS, secrets), `runbook.md` (operations, restore), `security.md`, `ana
     signing up (NB-ADR-0014);
   - `sendNewsletterConfirmation()` sends a fixed double opt-in template with one confirmation
     link to the address that just signed up, rate-limited per address (NB-ADR-0011). Newsletter
-    issues are not part of this exception, and go only to confirmed subscribers;
+    issues are not part of this exception: a maintainer writes each one in the admin panel
+    (Newsletter), sends a test to their own novawerk.io inbox, and approves it once; it goes only
+    to confirmed subscribers, each with their own unsubscribe link (`apps/api/src/newsletter-issues.ts`);
   - contributor notices (NB-ADR-0013) are fixed templates about a contributor's own account and
     tasks (proposal chosen or not, replies, reminders, release, task closed, the outcome of their
     own suggestion, Werk awarded, account deleted),

@@ -456,8 +456,9 @@ account: 5 proposals and 30 posts a day.
 ## Newsletter
 
 A monthly digest: a short note from us, the month's published posts, new open tasks, and
-merged contributions with thanks. Today there is only a signup box on `/about` and the
-`newsletter_subscribers` list in admin.
+merged contributions with thanks. Today: signup with double opt-in, the subscribers list, and a
+plain-text issue a maintainer writes, tests and sends from admin (Newsletter). The archive, the
+template with posts, tasks and merges filled in, and scheduling below are still to do.
 
 - **Signup** in the footer (every page), on `/contribute`, on `/newsletter` and under each
   issue; an opt-in tick at contributor sign-up (off by default) and a toggle in settings.

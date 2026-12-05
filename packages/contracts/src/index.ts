@@ -142,6 +142,28 @@ export const newsletterUnsubscribeQuery = z.object({
   token: z.uuid("Not an unsubscribe token"),
 });
 
+/** A newsletter issue: written in the admin panel, approved once, sent to every confirmed subscriber. */
+export const NEWSLETTER_ISSUE_STATUSES = ["draft", "sending", "sent"] as const;
+export type NewsletterIssueStatus = (typeof NEWSLETTER_ISSUE_STATUSES)[number];
+
+/** The longest issue body we accept (plain text). */
+export const NEWSLETTER_ISSUE_MAX_BODY = 20_000;
+
+/** Write or edit an issue while it is a draft. The body is plain text: blank lines make paragraphs. */
+export const newsletterIssueInput = z.object({
+  subject: z.string().trim().min(1, "Give it a subject").max(150, "Keep the subject under 150 characters"),
+  body: z.string().trim().min(1, "Write something").max(NEWSLETTER_ISSUE_MAX_BODY, "That's too long for one issue"),
+});
+export type NewsletterIssueInput = z.infer<typeof newsletterIssueInput>;
+export const newsletterIssuePatch = newsletterIssueInput.partial();
+export type NewsletterIssuePatch = z.infer<typeof newsletterIssuePatch>;
+
+/**
+ * Approve and send. `recipients` is the number of confirmed subscribers the maintainer saw; if
+ * the list changed in between, the API refuses and shows the new number.
+ */
+export const newsletterIssueSendInput = z.object({ recipients: z.number().int().min(0) });
+
 // ─── Public read models ──────────────────────────────────────────────────────
 
 export const PUBLIC_PROJECT_STATUSES = ["planning", "building", "launching", "launched"] as const;

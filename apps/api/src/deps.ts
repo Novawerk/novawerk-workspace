@@ -20,9 +20,13 @@ import {
   notifyTeam,
   sendContributorNotice,
   sendNewsletterConfirmation,
+  sendNewsletterIssue,
+  sendNewsletterTest,
   sendSignInCode,
   sendWelcome,
   type ContributorNoticeMail,
+  type NewsletterIssueContent,
+  type NewsletterRecipient,
   type NotifyOptions,
 } from "@nw/email";
 
@@ -389,6 +393,23 @@ export function depsFromEnv(env: EnvSource): AppDeps {
               from: outbox.from,
               ...(outbox.resendApiKey ? { resendApiKey: outbox.resendApiKey } : {}),
             }),
+        }
+      : {}),
+    // Newsletter issues: a maintainer approves each one (src/newsletter-issues.ts). The same
+    // rule for the key: locally without one the batch is logged.
+    ...(outbox.resendApiKey || !production
+      ? {
+          newsletterIssues: {
+            sendBatch: (issue: NewsletterIssueContent, recipients: NewsletterRecipient[], idempotencyKey: string) =>
+              sendNewsletterIssue(issue, recipients, {
+                from: outbox.from,
+                urls: config.publicUrls,
+                idempotencyKey,
+                ...(outbox.resendApiKey ? { resendApiKey: outbox.resendApiKey } : {}),
+              }),
+            sendTest: (issue: NewsletterIssueContent, to: string) =>
+              sendNewsletterTest(issue, to, { from: outbox.from, ...(outbox.resendApiKey ? { resendApiKey: outbox.resendApiKey } : {}) }),
+          },
         }
       : {}),
     // Contributor notices (NB-ADR-0013): the same rule again.

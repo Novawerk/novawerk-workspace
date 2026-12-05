@@ -29,6 +29,7 @@ import { projectLifecycleRoutes } from "./admin/project-lifecycle.js";
 import { projectRoutes } from "./admin/projects.js";
 import { postGuard, projectGuard } from "./admin/access.js";
 import type { AdminDeps } from "./admin/shared.js";
+import { newsletterRoutes } from "./admin/newsletter.js";
 import { subscriberRoutes } from "./admin/subscribers.js";
 import { uploadRoutes } from "./admin/uploads.js";
 
@@ -58,6 +59,7 @@ const ADMIN_ONLY = [
   "/partners",
   "/finance",
   "/subscribers",
+  "/newsletter",
   "/documents",
   "/metrics",
   "/chat",
@@ -101,6 +103,7 @@ export function adminRoutes(deps: AdminDeps) {
     .route("/partners", partnerRoutes(deps))
     .route("/finance", financeRoutes(deps))
     .route("/subscribers", subscriberRoutes(deps))
+    .route("/newsletter", newsletterRoutes(deps))
     .route("/documents", documentRoutes(deps))
     .route("/uploads", uploadRoutes(deps))
     .route("/chat", adminChatRoutes(deps))
