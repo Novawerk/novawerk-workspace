@@ -563,6 +563,55 @@ export const newsletterSubscribers = pgTable("newsletter_subscribers", {
 /** Where-clause for the people we may send an issue to: confirmed and not unsubscribed. */
 export const isConfirmedSubscriber = sql`${newsletterSubscribers.subscribed} and ${newsletterSubscribers.confirmedAt} is not null`;
 
+/** `draft` → `sending` (a maintainer approved it; deliveries go out) → `sent` (nobody left). */
+export const newsletterIssueStatus = pgEnum("newsletter_issue_status", ["draft", "sending", "sent"]);
+
+/**
+ * One newsletter issue. A maintainer writes it in the admin panel, sends a test to their own
+ * novawerk.io inbox, then approves it once: that approval is the issue's outbox gate. It goes to
+ * every confirmed subscriber (`isConfirmedSubscriber`) at the time of sending, each with their own
+ * unsubscribe link. apps/api/src/newsletter-issues.ts.
+ */
+export const newsletterIssues = pgTable("newsletter_issues", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  subject: text("subject").notNull(),
+  /** Plain text. Blank lines make paragraphs; bare https links become links in the HTML part. */
+  body: text("body").notNull(),
+  status: newsletterIssueStatus("status").notNull().default("draft"),
+  createdBy: text("created_by").references(() => members.id, { onDelete: "set null" }),
+  approvedBy: text("approved_by").references(() => members.id, { onDelete: "set null" }),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
+  /** When the last delivery went out. */
+  sentAt: timestamp("sent_at", { withTimezone: true }),
+  createdAt: createdAt(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const newsletterDeliveryStatus = pgEnum("newsletter_delivery_status", ["sending", "sent", "failed"]);
+
+/**
+ * One issue to one subscriber. The row is claimed (`sending`) before the email goes, and the pair
+ * is unique, so a retried or resumed send never emails anyone twice. Deleted with the subscriber.
+ */
+export const newsletterDeliveries = pgTable(
+  "newsletter_deliveries",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    issueId: uuid("issue_id")
+      .notNull()
+      .references(() => newsletterIssues.id, { onDelete: "cascade" }),
+    subscriberId: integer("subscriber_id")
+      .notNull()
+      .references(() => newsletterSubscribers.id, { onDelete: "cascade" }),
+    status: newsletterDeliveryStatus("status").notNull().default("sending"),
+    /** Resend message id once sent. */
+    providerMessageId: text("provider_message_id"),
+    error: text("error"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("newsletter_deliveries_issue_subscriber_idx").on(t.issueId, t.subscriberId)],
+);
+
 // ─── Partners and money ──────────────────────────────────────────────────────
 
 export const partnerStage = pgEnum("partner_stage", [
@@ -1090,6 +1139,8 @@ export type NewAgentSession = typeof agentSessions.$inferInsert;
 export type AgentMessage = typeof agentMessages.$inferSelect;
 export type AgentTrace = typeof agentTraces.$inferSelect;
 export type NewsletterSubscriber = typeof newsletterSubscribers.$inferSelect;
+export type NewsletterIssue = typeof newsletterIssues.$inferSelect;
+export type NewsletterDelivery = typeof newsletterDeliveries.$inferSelect;
 export type Partner = typeof partners.$inferSelect;
 export type NewPartner = typeof partners.$inferInsert;
 export type Document = typeof documents.$inferSelect;

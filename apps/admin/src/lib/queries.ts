@@ -1,6 +1,9 @@
 import { queryOptions, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query"
 
+import type { NewsletterIssueInput, NewsletterIssuePatch } from "@nw/contracts"
+
 import { dataSource } from "./data-source"
+
 import type {
   ApplicationAcceptInput,
   ApplicationPatch,
@@ -71,6 +74,7 @@ export const queryKeys = {
   partners: ["partners"] as const,
   finance: ["finance"] as const,
   subscribers: ["subscribers"] as const,
+  newsletter: ["newsletter"] as const,
   documents: ["documents"] as const,
   metrics: (days: number) => ["metrics", days] as const,
 }
@@ -514,6 +518,64 @@ export const subscribersQueryOptions = queryOptions({
   queryKey: queryKeys.subscribers,
   queryFn: () => dataSource.listSubscribers(),
 })
+
+export function useUnsubscribeSubscriber() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => dataSource.unsubscribeSubscriber(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.subscribers })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.newsletter })
+    },
+  })
+}
+
+export const newsletterIssuesQueryOptions = queryOptions({
+  queryKey: [...queryKeys.newsletter, "issues"],
+  queryFn: () => dataSource.listNewsletterIssues(),
+})
+
+export const newsletterAudienceQueryOptions = queryOptions({
+  queryKey: [...queryKeys.newsletter, "audience"],
+  queryFn: () => dataSource.newsletterAudience(),
+})
+
+export function useSaveNewsletterIssue() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (vars: { id: string; patch: NewsletterIssuePatch } | { input: NewsletterIssueInput }) =>
+      "input" in vars ? dataSource.createNewsletterIssue(vars.input) : dataSource.updateNewsletterIssue(vars.id, vars.patch),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.newsletter }),
+  })
+}
+
+export function useDeleteNewsletterIssue() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => dataSource.deleteNewsletterIssue(id),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.newsletter }),
+  })
+}
+
+export function useTestNewsletterIssue() {
+  return useMutation({ mutationFn: (id: string) => dataSource.testNewsletterIssue(id) })
+}
+
+/** Approves and sends, calling again until nobody is left or a batch fails. */
+export function useSendNewsletterIssue() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, recipients }: { id: string; recipients: number }) => {
+      let progress = await dataSource.sendNewsletterIssue(id, recipients)
+      // Stop when a batch failed, or when only another tab's batch is still out: no busy loop.
+      while (progress.status === "sending" && !progress.error && progress.remaining > 0) {
+        progress = await dataSource.sendNewsletterIssue(id, recipients)
+      }
+      return progress
+    },
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: queryKeys.newsletter }),
+  })
+}
 
 export const documentsQueryOptions = queryOptions({
   queryKey: queryKeys.documents,

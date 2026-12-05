@@ -18,6 +18,7 @@ import { Route as AppFinanceRouteImport } from './routes/_app/finance'
 import { Route as AppMembersRouteImport } from './routes/_app/members'
 import { Route as AppMetricsRouteImport } from './routes/_app/metrics'
 import { Route as AppModerationRouteImport } from './routes/_app/moderation'
+import { Route as AppNewsletterRouteImport } from './routes/_app/newsletter'
 import { Route as AppOutboxRouteImport } from './routes/_app/outbox'
 import { Route as AppPartnersRouteImport } from './routes/_app/partners'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
@@ -83,6 +84,11 @@ const AppMetricsRoute = AppMetricsRouteImport.update({
 const AppModerationRoute = AppModerationRouteImport.update({
   id: '/moderation',
   path: '/moderation',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppNewsletterRoute = AppNewsletterRouteImport.update({
+  id: '/newsletter',
+  path: '/newsletter',
   getParentRoute: () => AppRoute,
 } as any)
 const AppOutboxRoute = AppOutboxRouteImport.update({
@@ -206,6 +212,7 @@ export interface FileRoutesByFullPath {
   '/members': typeof AppMembersRoute
   '/metrics': typeof AppMetricsRoute
   '/moderation': typeof AppModerationRoute
+  '/newsletter': typeof AppNewsletterRoute
   '/outbox': typeof AppOutboxRoute
   '/partners': typeof AppPartnersRoute
   '/profile': typeof AppProfileRoute
@@ -237,6 +244,7 @@ export interface FileRoutesByTo {
   '/members': typeof AppMembersRoute
   '/metrics': typeof AppMetricsRoute
   '/moderation': typeof AppModerationRoute
+  '/newsletter': typeof AppNewsletterRoute
   '/outbox': typeof AppOutboxRoute
   '/partners': typeof AppPartnersRoute
   '/profile': typeof AppProfileRoute
@@ -271,6 +279,7 @@ export interface FileRoutesById {
   '/_app/members': typeof AppMembersRoute
   '/_app/metrics': typeof AppMetricsRoute
   '/_app/moderation': typeof AppModerationRoute
+  '/_app/newsletter': typeof AppNewsletterRoute
   '/_app/outbox': typeof AppOutboxRoute
   '/_app/partners': typeof AppPartnersRoute
   '/_app/profile': typeof AppProfileRoute
@@ -306,6 +315,7 @@ export interface FileRouteTypes {
     | '/members'
     | '/metrics'
     | '/moderation'
+    | '/newsletter'
     | '/outbox'
     | '/partners'
     | '/profile'
@@ -337,6 +347,7 @@ export interface FileRouteTypes {
     | '/members'
     | '/metrics'
     | '/moderation'
+    | '/newsletter'
     | '/outbox'
     | '/partners'
     | '/profile'
@@ -370,6 +381,7 @@ export interface FileRouteTypes {
     | '/_app/members'
     | '/_app/metrics'
     | '/_app/moderation'
+    | '/_app/newsletter'
     | '/_app/outbox'
     | '/_app/partners'
     | '/_app/profile'
@@ -463,6 +475,13 @@ declare module '@tanstack/react-router' {
       path: '/moderation'
       fullPath: '/moderation'
       preLoaderRoute: typeof AppModerationRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/newsletter': {
+      id: '/_app/newsletter'
+      path: '/newsletter'
+      fullPath: '/newsletter'
+      preLoaderRoute: typeof AppNewsletterRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/outbox': {
@@ -629,6 +648,7 @@ interface AppRouteChildren {
   AppMembersRoute: typeof AppMembersRoute
   AppMetricsRoute: typeof AppMetricsRoute
   AppModerationRoute: typeof AppModerationRoute
+  AppNewsletterRoute: typeof AppNewsletterRoute
   AppOutboxRoute: typeof AppOutboxRoute
   AppPartnersRoute: typeof AppPartnersRoute
   AppProfileRoute: typeof AppProfileRoute
@@ -661,6 +681,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMembersRoute: AppMembersRoute,
   AppMetricsRoute: AppMetricsRoute,
   AppModerationRoute: AppModerationRoute,
+  AppNewsletterRoute: AppNewsletterRoute,
   AppOutboxRoute: AppOutboxRoute,
   AppPartnersRoute: AppPartnersRoute,
   AppProfileRoute: AppProfileRoute,

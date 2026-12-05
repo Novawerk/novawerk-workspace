@@ -146,6 +146,16 @@ addresses with no marker: signups whose link expired once they are 30 days old, 
 unconfirmed row that never got a confirmation email (`confirm_send_count = 0`: from before
 double opt-in went live on 2026-10-14; we don't ask them).
 
+Issues: a maintainer writes one under Newsletter in the admin panel (`/admin/newsletter`), sends a
+test to their own novawerk.io inbox (`sendNewsletterTest()` refuses any other address), and
+approves it once with the number of confirmed subscribers they saw (the API refuses if the list
+changed). Approval is the issue's outbox gate. It goes out in Resend batches of 100
+(`sendNewsletterIssue()`), each email with the reader's own unsubscribe link and RFC 8058
+one-click headers. Every email is a `newsletter_deliveries` row claimed before its batch goes,
+unique per issue and subscriber, so a retry never emails anyone twice; a failed batch is retried
+with the same idempotency key. A maintainer can also unsubscribe someone who asked by email
+(`POST /admin/subscribers/:id/unsubscribe`). No open or click tracking.
+
 ### Contributor notices
 
 `GET /cron/contributor-notices` (`apps/api/src/contributor-notices.ts`) runs every 10 minutes

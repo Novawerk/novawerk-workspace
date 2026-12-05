@@ -174,6 +174,9 @@ export type Partner = InferResponseType<Admin["partners"]["$get"], 200>[number]
 export type PartnerPatch = PartnerUpdateInput
 export type FinanceEntry = InferResponseType<Admin["finance"]["$get"], 200>[number]
 export type Subscriber = InferResponseType<Admin["subscribers"]["$get"], 200>[number]
+export type NewsletterIssue = InferResponseType<Admin["newsletter"]["issues"]["$get"], 200>[number]
+/** POST /admin/newsletter/issues/:id/send: where the send stands. Call again while `status` is `sending`. */
+export type NewsletterSendProgress = InferResponseType<Admin["newsletter"]["issues"][":id"]["send"]["$post"], 200>
 export type DocumentRow = InferResponseType<Admin["documents"]["$get"], 200>[number]
 
 /** A short-lived permission to upload one file straight to Vercel Blob. */

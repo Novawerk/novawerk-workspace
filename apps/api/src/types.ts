@@ -2,7 +2,7 @@ import type { AgentHooks, ModelProvider } from "@nw/agent-harness";
 import type { Database, Member } from "@nw/db";
 import type { Files } from "@nw/object-store";
 import type { CardFontLoader } from "@nw/promo/cards";
-import type { TeamNotification } from "@nw/email";
+import type { NewsletterIssueContent, NewsletterRecipient, TeamNotification } from "@nw/email";
 
 import type { GitHubApi } from "@nw/github";
 import type { TokenContext } from "@nw/tasks";
@@ -76,6 +76,20 @@ export type WelcomeSender = (to: string, name: string, send: { idempotencyKey: s
 
 /** Emails the newsletter's confirmation link. Wraps `sendNewsletterConfirmation` from @nw/email. */
 export type NewsletterConfirmationSender = (to: string, confirmUrl: string) => Promise<unknown>;
+
+/**
+ * Newsletter issues (src/newsletter-issues.ts). Wraps `sendNewsletterIssue` / `sendNewsletterTest`
+ * from @nw/email. `sendBatch` takes at most 100 recipients and throws if none of them went out.
+ */
+export interface NewsletterIssueSender {
+  sendBatch(
+    issue: NewsletterIssueContent,
+    recipients: NewsletterRecipient[],
+    idempotencyKey: string,
+  ): Promise<{ mode: "sent"; ids: string[] } | { mode: "logged" }>;
+  /** Only to a novawerk.io address. */
+  sendTest(issue: NewsletterIssueContent, to: string): Promise<unknown>;
+}
 
 /** Mail to the info@ group, relayed to Slack (POST /webhooks/resend). See src/inbound-mail.ts. */
 export interface InboundMailOptions {
@@ -185,6 +199,8 @@ export interface AppDeps {
   postToChat?: ChatPoster;
   /** Double opt-in emails. Optional: without it POST /public/subscribe answers 503. */
   sendNewsletterConfirmation?: NewsletterConfirmationSender;
+  /** Newsletter issues. Optional: without it sending an issue or a test answers 503. */
+  newsletterIssues?: NewsletterIssueSender;
   /** Optional: without it POST /webhooks/resend answers 404. */
   inboundMail?: InboundMailOptions;
   /** Member sign-in with GitHub. Optional: without it /auth/contributor/github/* answer 503. */

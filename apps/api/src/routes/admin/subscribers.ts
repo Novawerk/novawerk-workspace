@@ -1,14 +1,18 @@
-// /admin/subscribers: the newsletter list from novawerk.io/about, and a CSV of who is confirmed.
+// /admin/subscribers: the newsletter list from novawerk.io/about, a CSV of who is confirmed, and
+// unsubscribing someone who asked by email.
 // Tokens never leave the API: the list carries a status, not the row.
 
+import { zValidator } from "@hono/zod-validator";
 import { desc } from "drizzle-orm";
 import { Hono } from "hono";
 
 import type { SubscriberStatus } from "@nw/contracts";
 import { isConfirmedSubscriber, newsletterSubscribers, type NewsletterSubscriber } from "@nw/db";
 
+import { notFound, notFoundIfInvalid } from "../../http.js";
+import { unsubscribeById } from "../../newsletter-issues.js";
 import type { ApiEnv } from "../../types.js";
-import type { AdminDeps } from "./shared.js";
+import { intIdParam, type AdminDeps } from "./shared.js";
 
 /** One CSV cell. Quotes when needed, and defuses spreadsheet formulas (=, +, -, @). */
 export function csvCell(value: string): string {
@@ -58,5 +62,10 @@ export function subscriberRoutes({ db }: AdminDeps) {
         "Content-Disposition": `attachment; filename="novawerk-subscribers-${day}.csv"`,
         "Cache-Control": "no-store",
       });
-    });
+    })
+
+    /** Someone asked us by email to stop: unsubscribe them as their own link would (only the marker stays). */
+    .post("/:id/unsubscribe", zValidator("param", intIdParam, notFoundIfInvalid), async (c) =>
+      (await unsubscribeById(db, c.req.valid("param").id)) ? c.json({ ok: true as const }, 200) : c.json(notFound, 404),
+    );
 }
