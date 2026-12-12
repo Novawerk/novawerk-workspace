@@ -1,3 +1,4 @@
+import type { AiCheckDeps } from "./ai-check/routes.js";
 import type { AgentHooks, ModelProvider } from "@nw/agent-harness";
 import type { Database, Member } from "@nw/db";
 import type { Files } from "@nw/object-store";
@@ -183,6 +184,8 @@ export interface AppDeps {
   cards?: { fonts?: CardFontLoader; fetch?: typeof fetch };
   /** Optional: without it the Intake Agent chat routes answer 503. */
   intakeChat?: IntakeChatDeps;
+  /** The engines the "Does AI know your shop?" check asks. Optional: without it /public/ai-check answers 503. */
+  aiCheck?: AiCheckDeps;
   /** Optional: without it approving an outbox email never sends it. */
   outbox?: OutboxSender;
   /** Optional: without it /admin/chat answers 503. */

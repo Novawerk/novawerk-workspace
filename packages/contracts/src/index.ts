@@ -2644,3 +2644,46 @@ export const werkAdjustInput = z.object({
     .optional(),
 });
 export type WerkAdjustInput = z.input<typeof werkAdjustInput>;
+
+// ─── AI check: "Does AI know your shop?" (novawerk.io/lengsaeb) ─────────────
+// The page asks each AI engine the API has a key for what it knows about a shop, one engine per
+// request, so results show as they come. POST /public/ai-check; GET /public/ai-check/engines.
+
+export const AI_CHECK_LANGS = ["zh", "de", "en"] as const;
+export type AiCheckLang = (typeof AI_CHECK_LANGS)[number];
+
+export const aiCheckInput = z.object({
+  engine: z.string().trim().min(1).max(40),
+  shop: z.string({ error: "Shop name" }).trim().min(2, "At least 2 characters").max(80, "At most 80 characters"),
+  city: z.string({ error: "City" }).trim().min(2, "At least 2 characters").max(60, "At most 60 characters"),
+  category: z.string({ error: "What you do" }).trim().min(2, "At least 2 characters").max(80, "At most 80 characters"),
+  /** Optional: the shop's own site or a map link, to tell two shops with one name apart. */
+  url: z.string().trim().max(200, "At most 200 characters").optional().or(z.literal("")),
+  lang: z.enum(AI_CHECK_LANGS).default("zh"),
+  website: honeypot,
+});
+export type AiCheckInput = z.input<typeof aiCheckInput>;
+
+export interface AiCheckEngine {
+  id: string;
+  /** What the page shows, e.g. "Claude (web search)". */
+  label: string;
+  /** True: the engine searched the web; false: it answered from what it learned in training. */
+  web: boolean;
+}
+
+/** known: the engine describes the shop; partly: something, unsure; unknown: nothing. */
+export const AI_CHECK_VERDICTS = ["known", "partly", "unknown"] as const;
+export type AiCheckVerdict = (typeof AI_CHECK_VERDICTS)[number];
+
+export interface AiCheckResult extends AiCheckEngine {
+  verdict: AiCheckVerdict;
+  /** The shop's name came up when the engine was asked to recommend places of its kind in the city. */
+  recommended: boolean;
+  /** What the engine says about the shop (plain text). */
+  about: string;
+  /** The places the engine recommends (plain text). */
+  recommendations: string;
+  /** Pages the engine found, when it searched. */
+  sources: { title: string; url: string }[];
+}

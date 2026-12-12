@@ -36,6 +36,7 @@ import { DevGitHub } from "./dev-github.js";
 import { createGitHubOAuth } from "./github-auth.js";
 import { inProcessIntakeTrigger, inProcessPromoRunner, inProcessPromoTrigger, mockClaude } from "./agents.js";
 import { intakeMockStep } from "./intake-chat/mock.js";
+import { enginesFromEnv, mockEngines, type AiEngine } from "./ai-check/engines.js";
 import type {
   AdminChatDeps,
   ApiConfig,
@@ -375,6 +376,7 @@ export function depsFromEnv(env: EnvSource): AppDeps {
     ...(triggerPromo ? { triggerPromo } : {}),
     ...(draftPromo ? { draftPost: (postId: string) => draftPromo({ postId }) } : {}),
     intakeChat: intakeChatDeps(intakeChat),
+    aiCheck: { engines: aiCheckEngines(env, production, mockAgents) },
     adminChat: adminChatDeps(intakeChat),
     files: localFiles ? localFileStore(localFiles.apiUrl) : new BlobFiles(files),
     // Sign-in codes go out through Resend. Locally without a key they are printed to the console;
@@ -442,4 +444,10 @@ export function depsFromEnv(env: EnvSource): AppDeps {
     ...(devGitHub ? { devGitHub } : {}),
     ...(chatBotUrl ? { postToChat: chatBotPoster(chatBotUrl) } : {}),
   };
+}
+
+/** The AI check's engines: one per key in env; canned ones locally with LLM_PROVIDER=mock. */
+function aiCheckEngines(env: EnvSource, production: boolean, mock: boolean): AiEngine[] {
+  const engines = enginesFromEnv((key) => env[key]?.trim() || undefined);
+  return engines.length || production || !mock ? engines : mockEngines();
 }

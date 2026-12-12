@@ -141,6 +141,7 @@ and production. "—" means unset.
 | `WEB_REVALIDATE_SECRET` | — | same as the web's `REVALIDATE_SECRET` |
 | `ANTHROPIC_API_KEY` | — (the crons on GitHub Actions do the work) | a key from the Novawerk Console workspace |
 | `LLM_PROVIDER` | — (Claude, with `ANTHROPIC_API_KEY`), or `mock` | — (Claude) |
+| `OPENAI_API_KEY`, `PERPLEXITY_API_KEY`, `GEMINI_API_KEY`, `DEEPSEEK_API_KEY` | — (the AI check on `/lengsaeb` asks Claude only, or canned answers with `LLM_PROVIDER=mock`) | each one set adds that engine to the AI check (`src/ai-check/`); `AI_CHECK_<NAME>_MODEL` overrides its model |
 | `BLOB_PUBLIC_READ_WRITE_TOKEN`, `BLOB_PRIVATE_READ_WRITE_TOKEN` | unset: with `DEV_LOGIN`, uploads go to `.local-files/` (private ones in `_private/`, never served); don't pull production's | set by connecting the stores |
 | `CRON_SECRET` | — | set; Vercel Cron sends it to `/cron/*`. Also a GitHub Actions secret on this repo for `contributor-notices.yml` |
 | `RESEND_WEBHOOK_SECRET`, `RESEND_RECEIVING_API_KEY`, `SLACK_INBOX_WEBHOOK_URL` | — | set; see "info@ in Slack" |
