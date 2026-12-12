@@ -30,7 +30,7 @@ with the Novawerk wordmark.
 
 | Lockup                    | File                                                                                  | Use when                                              |
 |---------------------------|---------------------------------------------------------------------------------------|-------------------------------------------------------|
-| Mark — colour             | [`nova-star.svg`](./assets/nova-star.svg)                                      | Favicons, avatars, inline accent on cream/white.      |
+| Mark — colour             | [`nova-star.svg`](./assets/nova-star.svg)                                      | Favicons, avatars, inline accent on white or grey.      |
 | Mark — black & white      | [`nova-star-bw.svg`](./assets/nova-star-bw.svg)                                | Single-ink print, partner contexts, light surfaces.   |
 | Mark — dark               | [`nova-star-dark.svg`](./assets/nova-star-dark.svg)                            | Dark UIs, avatar tiles, anything on ink ground.       |
 | Horizontal — colour       | [`nova-star-horizontal.svg`](./assets/nova-star-horizontal.svg)                | Default lockup. Headers, signatures, slide footers.   |
@@ -84,7 +84,7 @@ tile, no enclosing shape.**
 
 ## 2. Colour
 
-The palette is small on purpose. Two anchors (green + cream) carry the
+The palette is small on purpose. Two anchors (green + a quiet grey-white ground) carry the
 brand; one expressive accent punctuates it; ink and a muted grey carry
 the rest.
 
@@ -93,7 +93,8 @@ the rest.
 | `--color-accent`            | `#1f7a4a` | **Primary green.** Mark outer, accent words, key CTAs.|
 | `--color-accent-deep`       | `#155a36` | Hover / pressed state of primary green.               |
 | `--color-accent-core`       | `#0a3920` | Deepest green for UI accents. **Not used in the mark** — the core is a cutout. Not for type. |
-| `--color-background`        | `#efe9d8` | **Cream.** Default page background.                   |
+| `--color-canvas`            | `#f4f4f5` | **Soft grey ground.** Default page background.        |
+| `--color-paper`             | `#ffffff` | **White.** Raised surfaces: cards, inputs, dialogs.   |
 | `--color-foreground`        | `#0f0f0f` | Body text, dark CTA blocks, deep contrast.            |
 | `--color-blue` *(accent)*   | `#2a5dc8` | Expressive secondary — links, charts, occasional mark recolour. |
 | `--color-mute`              | `#7a7468` | Captions, metadata, divider text.                     |
@@ -103,22 +104,22 @@ the rest.
 M3 Expressive prescribes **strategic vibrancy, not blanket vibrancy**.
 The Novawerk reading:
 
-- **Green is the brand.** Cream is the room. Everything else is a
+- **Green is the brand.** The quiet grey-white ground is the room. Everything else is a
   highlight.
 - **One expressive accent per surface.** A page can rotate the mark
   through `--color-accent`, `--color-blue`, or `--color-foreground`,
   but only one accent is "loud" at a time.
 - **Earn contrast.** A button or callout that uses pure foreground on
-  cream (the highest-contrast pair) should be reserved for the action
+  white (the highest-contrast pair) should be reserved for the action
   you most want the reader to take.
 - **Accessibility floor.** Body text against background must meet WCAG
-  AA (≥ 4.5:1). Green-on-cream `#1f7a4a / #efe9d8` ≈ 5.4:1 — passes for
+  AA (≥ 4.5:1). Green-on-white `#1f7a4a / #ffffff` ≈ 5.6:1 — passes for
   body and large text.
 
 ### Pairings to keep
 
-- Green star on cream ground (canonical).
-- Cream type on deep-foreground block (inverted CTAs).
+- Green star on white or soft grey ground (canonical).
+- White type on deep-foreground block (inverted CTAs).
 - B&W lockup for partner contexts, single-ink print, dark UIs.
 
 ### Pairings to avoid
@@ -203,15 +204,15 @@ spacing — to make hierarchy felt before it's read.
 - **Asymmetry is allowed.** Don't force a centred lockup if the
   composition wants a left-anchored one. Off-centre is more expressive.
 - **Cards over panels.** Group related content in soft-edged cards
-  (`16 px` radius) on cream rather than full-width banded sections.
+  (`16 px` radius) on the grey ground rather than full-width banded sections.
 
 ## 7. Quick reference — do / don't
 
 **Do**
 
 - Use the horizontal lockup in headers, the mark in compact contexts.
-- Treat cream as a *colour*, not as a default — it's the room the
-  brand lives in.
+- Keep the ground quiet: soft grey `#f4f4f5` or white. Never cream or
+  beige (dropped 2026-12-12).
 - Pair the mark's sharpness with softer UI shapes (cards, pills).
 - Let one element on each surface be loud; let the rest read quietly.
 - Animate sparingly. Spring easings, short durations, reduced-motion
@@ -233,11 +234,11 @@ spacing — to make hierarchy felt before it's read.
 |-------------------------------------------------------------------------------------------------|--------------------------------------------------------------------|
 | [`assets/nova-star.svg`](./assets/nova-star.svg)                                   | Mark — colour (green star, cut-out core), transparent ground.      |
 | [`assets/nova-star-bw.svg`](./assets/nova-star-bw.svg)                             | Mark — single-ink (ink star, cut-out core).                        |
-| [`assets/nova-star-dark.svg`](./assets/nova-star-dark.svg)                         | Mark — dark variant (cream star on ink ground, core punches through to ground). |
+| [`assets/nova-star-dark.svg`](./assets/nova-star-dark.svg)                         | Mark — dark variant (white star on ink ground, core punches through to ground). |
 | [`assets/nova-star-horizontal.svg`](./assets/nova-star-horizontal.svg)             | Horizontal lockup — colour default.                                |
 | [`assets/nova-star-horizontal-mixed.svg`](./assets/nova-star-horizontal-mixed.svg) | Horizontal lockup — green mark + ink wordmark.                     |
 | [`assets/nova-star-horizontal-bw.svg`](./assets/nova-star-horizontal-bw.svg)       | Horizontal lockup — single-ink.                                    |
-| [`assets/nova-star-horizontal-dark.svg`](./assets/nova-star-horizontal-dark.svg)   | Horizontal lockup — dark (cream on ink ground).                    |
+| [`assets/nova-star-horizontal-dark.svg`](./assets/nova-star-horizontal-dark.svg)   | Horizontal lockup — dark (white on ink ground).                    |
 
 ## Related
 

@@ -23,7 +23,7 @@ midpoint), giving the star its sharp, spike-like silhouette.
 
 The inner core is the same shape at ~28% scale and is **negative space**:
 it is not filled with any colour, so whatever is behind the star shows
-through — cream on cream, ink on ink, transparent on a transparent PNG.
+through — white on white, ink on ink, transparent on a transparent PNG.
 It reads as depth, ambiguous between *contracting* and *expanding*.
 
 Draw it as one `<path>` holding both sub-paths with `fill-rule="evenodd"`.
@@ -50,10 +50,10 @@ Source of truth: `app/(frontend)/globals.css` (`@theme` block).
 |----------------------------|-----------|--------------------------------------------------|
 | `--color-accent`           | `#1f7a4a` | Star fill (the core is a cutout, never filled)   |
 | `--color-accent-deep`      | `#155a36` | Hover / pressed accent                           |
-| `--color-background`       | `#efe9d8` | Page background (cream)                          |
+| `--color-canvas`           | `#f4f4f5` | Page background (soft grey)                      |
 | `--color-foreground`       | `#0f0f0f` | Body text, dark CTA blocks                       |
 
-The canonical rendering is a **green star with a cut-out core on cream
+The canonical rendering is a **green star with a cut-out core on white
 background**, with no enclosing tile or shape — the star is the entire mark.
 
 For B&W contexts (single-ink print, dark UIs), the star is `#0f0f0f`; the
@@ -66,11 +66,11 @@ See [`assets/nova-star-bw.svg`](./assets/nova-star-bw.svg).
 |-----------------------------------------------------------------------------------------------------|---------------|-----------------------------------------------------------------------------------|
 | [`assets/nova-star.svg`](./assets/nova-star.svg)                                       | `0 0 100 100` | Mark — colour, cut-out core, transparent.                                         |
 | [`assets/nova-star-bw.svg`](./assets/nova-star-bw.svg)                                 | `0 0 100 100` | Mark — single-ink, cut-out core.                                                  |
-| [`assets/nova-star-dark.svg`](./assets/nova-star-dark.svg)                             | `0 0 100 100` | Mark — dark, cream star on ink ground.                                            |
+| [`assets/nova-star-dark.svg`](./assets/nova-star-dark.svg)                             | `0 0 100 100` | Mark — dark, white star on ink ground.                                              |
 | [`assets/nova-star-horizontal.svg`](./assets/nova-star-horizontal.svg)                 | `0 0 460 120` | Horizontal lockup — colour default. See [VI guide](./visual-identity.md#1-logo-system). |
 | [`assets/nova-star-horizontal-mixed.svg`](./assets/nova-star-horizontal-mixed.svg)     | `0 0 460 120` | Horizontal lockup — green mark + ink wordmark.                                    |
 | [`assets/nova-star-horizontal-bw.svg`](./assets/nova-star-horizontal-bw.svg)           | `0 0 460 120` | Horizontal lockup — single-ink.                                                   |
-| [`assets/nova-star-horizontal-dark.svg`](./assets/nova-star-horizontal-dark.svg)       | `0 0 460 120` | Horizontal lockup — dark, cream on ink ground.                                    |
+| [`assets/nova-star-horizontal-dark.svg`](./assets/nova-star-horizontal-dark.svg)       | `0 0 460 120` | Horizontal lockup — dark, white on ink ground.                                      |
 
 ## How the live site renders the mark
 
@@ -153,7 +153,7 @@ spec compliance.
 In the prompt, leave a clean negative space where the star will go:
 
 ```
-... A small clean area of empty cream space in the upper-right corner,
+... A small clean area of empty white space in the upper-right corner,
 approximately 8% of the canvas width, with no decoration or texture.
 ```
 

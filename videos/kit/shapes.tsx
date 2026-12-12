@@ -12,7 +12,7 @@ export const fun = {
   lilac: "#b9a6f2",
   chili: "#e0492f",
   mustard: "#f3b23c",
-  cream: "#fff1d2",
+  paper: "#ffffff",
   sky: "#2a5dc8", // --color-blue in the VI guide
   jade: color.accent,
 } as const;
@@ -118,7 +118,7 @@ export function FoodMapCover({ f, at }: { f: number; at: number }) {
     { x: 330, y: 175, fill: fun.mustard },
   ];
   return (
-    <div style={{ position: "relative", width: "100%", height: "100%", background: fun.cream, overflow: "hidden" }}>
+    <div style={{ position: "relative", width: "100%", height: "100%", background: fun.paper, overflow: "hidden" }}>
       <svg viewBox="0 0 450 281" style={{ position: "absolute", inset: 0 }}>
         <path d="M-10 60 L460 110" stroke={color.paper} strokeWidth={16} />
         <path d="M80 -10 L180 300" stroke={color.paper} strokeWidth={16} />

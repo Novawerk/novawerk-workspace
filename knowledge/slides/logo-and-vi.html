@@ -18,7 +18,7 @@
 
 <style>
   :root {
-    --cream:   #efe9d8;
+    --canvas:  #f4f4f5;
     --ink:     #0f0f0f;
     --mute:    #7a7468;
     --green:   #1f7a4a;
@@ -28,7 +28,7 @@
     --rule:    rgba(15, 15, 15, 0.12);
   }
 
-  html, body { background: var(--cream); }
+  html, body { background: var(--canvas); }
   .reveal { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--ink); }
   .reveal .slides { text-align: left; }
   .reveal section { padding: 0 4vw; }
@@ -66,7 +66,7 @@
   .reveal pre {
     padding: 1rem 1.2rem;
     background: var(--ink);
-    color: var(--cream);
+    color: var(--canvas);
     border-radius: 12px;
     line-height: 1.55;
     font-size: 0.9rem;
@@ -131,10 +131,10 @@
     padding: 1.6rem 1.8rem;
     border: 1px solid var(--rule);
   }
-  .card.dark { background: var(--ink); color: var(--cream); }
-  .card.dark h3 { color: var(--cream); }
-  .card.green { background: var(--green); color: var(--cream); border: none; }
-  .card.green h3 { color: var(--cream); }
+  .card.dark { background: var(--ink); color: var(--canvas); }
+  .card.dark h3 { color: var(--canvas); }
+  .card.green { background: var(--green); color: var(--canvas); border: none; }
+  .card.green h3 { color: var(--canvas); }
 
   /* Token table */
   .tokens { width: 100%; border-collapse: collapse; font-size: 1.05rem; }
@@ -182,7 +182,7 @@
   .mockup-nav { display: flex; gap: 1.2rem; }
   .mockup-nav span { font-size: 0.8rem; color: var(--ink); opacity: 0.7; font-weight: 500; }
   .mockup-cta {
-    background: var(--green); color: var(--cream);
+    background: var(--green); color: var(--canvas);
     padding: 0.45rem 0.95rem; border-radius: 999px;
     font-size: 0.75rem; font-weight: 600;
   }
@@ -192,18 +192,18 @@
   .mockup-body .h-skeleton.w40 { width: 40%; }
 
   .card-mockup {
-    background: var(--cream); border: 1px solid var(--rule);
+    background: var(--canvas); border: 1px solid var(--rule);
     border-radius: 14px; padding: 1.2rem 1.4rem;
     aspect-ratio: 5 / 3; display: flex; flex-direction: column; justify-content: space-between;
   }
-  .card-mockup.dark { background: var(--ink); color: var(--cream); border: none; }
+  .card-mockup.dark { background: var(--ink); color: var(--canvas); border: none; }
   .card-mockup .name { font-family: 'Cabinet Grotesk', sans-serif; font-weight: 800; font-size: 1.15rem; letter-spacing: -0.03em; }
   .card-mockup .role { font-size: 0.78rem; opacity: 0.7; }
   .card-mockup .contact { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; opacity: 0.75; line-height: 1.6; }
 
   .avatar-mockup {
     width: 92px; height: 92px; border-radius: 999px;
-    background: var(--cream); border: 1px solid var(--rule);
+    background: var(--canvas); border: 1px solid var(--rule);
     display: flex; align-items: center; justify-content: center;
   }
   .avatar-mockup.dark { background: var(--ink); border: none; }
@@ -227,18 +227,18 @@
   .footer-meta .mini-mark { width: 16px; height: 16px; }
 
   /* Override reveal black bg */
-  .reveal .slide-background { background: var(--cream); }
+  .reveal .slide-background { background: var(--canvas); }
   .reveal .slide-background.dark { background: var(--ink); }
 
   .dark-slide, .reveal section.dark-slide {
     background: var(--ink);
-    color: var(--cream);
+    color: var(--canvas);
   }
-  .dark-slide h1, .dark-slide h2, .dark-slide h3 { color: var(--cream); }
-  .dark-slide p, .dark-slide li { color: var(--cream); }
+  .dark-slide h1, .dark-slide h2, .dark-slide h3 { color: var(--canvas); }
+  .dark-slide p, .dark-slide li { color: var(--canvas); }
   .dark-slide .eyebrow { color: rgba(239, 233, 216, 0.6); }
   .dark-slide .muted { color: rgba(239, 233, 216, 0.65); }
-  .dark-slide .lockup .wm { color: var(--cream); }
+  .dark-slide .lockup .wm { color: var(--canvas); }
 
   /* Quote slide */
   .pull-quote {
@@ -260,7 +260,7 @@
 <!-- ============================================================ -->
 <!-- 01 · COVER                                                    -->
 <!-- ============================================================ -->
-<section data-background-color="#efe9d8">
+<section data-background-color="#f4f4f5">
   <div class="cover">
     <div class="lockup">
       <svg class="mark" width="120" height="120" viewBox="0 0 100 100" aria-hidden="true">
@@ -343,10 +343,10 @@
       <div style="margin: 1.2rem 0; display:flex; justify-content:center;">
         <svg width="140" height="140" viewBox="0 0 100 100">
           <rect width="100" height="100" rx="22" fill="#1f7a4a"/>
-          <path d="M50 14 L53.5 46.5 L86 50 L53.5 53.5 L50 86 L46.5 53.5 L14 50 L46.5 46.5 Z" fill="#efe9d8"/>
+          <path d="M50 14 L53.5 46.5 L86 50 L53.5 53.5 L50 86 L46.5 53.5 L14 50 L46.5 46.5 Z" fill="#ffffff"/>
         </svg>
       </div>
-      <p class="x-small muted">Rounded green tile with a cream star. Reads as <em>favicon</em>, not as <em>logo</em>.</p>
+      <p class="x-small muted">Rounded green tile with a white star. Reads as <em>favicon</em>, not as <em>logo</em>.</p>
     </div>
     <div class="card">
       <h3>v1 — Bare star</h3>
@@ -361,7 +361,7 @@
       <h3>v2 — Depth core</h3>
       <div style="margin: 1.2rem 0; display:flex; justify-content:center;">
         <svg width="140" height="140" viewBox="0 0 100 100">
-          <path d="M50 0 L55 45 L100 50 L55 55 L50 100 L45 55 L0 50 L45 45 Z" fill="#efe9d8"/>
+          <path d="M50 0 L55 45 L100 50 L55 55 L50 100 L45 55 L0 50 L45 45 Z" fill="#ffffff"/>
           <path d="M50 36 L51.4 48.6 L64 50 L51.4 51.4 L50 64 L48.6 51.4 L36 50 L48.6 48.6 Z" fill="#0a3920"/>
         </svg>
       </div>
@@ -450,42 +450,42 @@ L50 64  L48.6 51.4  L36 50  L48.6 48.6  Z</code></pre>
   <p class="eyebrow">06 / Colour</p>
   <h2 class="tight">Small palette. <em class="accent">Earned</em> contrast.</h2>
   <div class="grid-3" style="margin-top: 2.4rem;">
-    <div class="swatch" style="background: #1f7a4a; color: #efe9d8;">
+    <div class="swatch" style="background: #1f7a4a; color: #f4f4f5;">
       <div class="name">Accent green</div>
       <div>
         <div class="hex" style="color: rgba(239,233,216,0.8);">#1f7a4a</div>
         <div class="x-small" style="color: rgba(239,233,216,0.7);">Outer star, accent words, CTAs</div>
       </div>
     </div>
-    <div class="swatch" style="background: #0a3920; color: #efe9d8;">
+    <div class="swatch" style="background: #0a3920; color: #f4f4f5;">
       <div class="name">Core depth</div>
       <div>
         <div class="hex" style="color: rgba(239,233,216,0.8);">#0a3920</div>
         <div class="x-small" style="color: rgba(239,233,216,0.7);">Inner core only — never for type</div>
       </div>
     </div>
-    <div class="swatch" style="background: #efe9d8; color: #0f0f0f;">
-      <div class="name">Cream</div>
+    <div class="swatch" style="background: #f4f4f5; color: #0f0f0f;">
+      <div class="name">Canvas</div>
       <div>
-        <div class="hex">#efe9d8</div>
+        <div class="hex">#f4f4f5</div>
         <div class="x-small muted">The page. The room.</div>
       </div>
     </div>
-    <div class="swatch" style="background: #0f0f0f; color: #efe9d8;">
+    <div class="swatch" style="background: #0f0f0f; color: #f4f4f5;">
       <div class="name">Ink</div>
       <div>
         <div class="hex" style="color: rgba(239,233,216,0.8);">#0f0f0f</div>
         <div class="x-small" style="color: rgba(239,233,216,0.7);">Body, deep CTAs, contrast</div>
       </div>
     </div>
-    <div class="swatch" style="background: #2a5dc8; color: #efe9d8;">
+    <div class="swatch" style="background: #2a5dc8; color: #f4f4f5;">
       <div class="name">Blue</div>
       <div>
         <div class="hex" style="color: rgba(239,233,216,0.8);">#2a5dc8</div>
         <div class="x-small" style="color: rgba(239,233,216,0.7);">Expressive secondary — links, charts</div>
       </div>
     </div>
-    <div class="swatch" style="background: #7a7468; color: #efe9d8;">
+    <div class="swatch" style="background: #7a7468; color: #f4f4f5;">
       <div class="name">Mute</div>
       <div>
         <div class="hex" style="color: rgba(239,233,216,0.8);">#7a7468</div>
@@ -493,7 +493,7 @@ L50 64  L48.6 51.4  L36 50  L48.6 48.6  Z</code></pre>
       </div>
     </div>
   </div>
-  <p class="x-small muted" style="margin-top: 1.4rem;">Rule: <em class="accent">one loud accent per surface</em>. Cream is a colour, not a default.</p>
+  <p class="x-small muted" style="margin-top: 1.4rem;">Rule: <em class="accent">one loud accent per surface</em>. Grey-white ground, one green accent.</p>
   <div class="footer-meta">
     <div class="left">
       <svg class="mini-mark" viewBox="0 0 100 100"><path d="M50 0 L55 45 L100 50 L55 55 L50 100 L45 55 L0 50 L45 45 Z" fill="#1f7a4a"/></svg>
@@ -512,7 +512,7 @@ L50 64  L48.6 51.4  L36 50  L48.6 48.6  Z</code></pre>
   <div class="row col2" style="margin-top: 2.2rem;">
     <div style="display:flex; justify-content:center; align-items:center; padding: 2.2rem;">
       <svg class="big-mark" viewBox="0 0 100 100">
-        <path d="M50 0 L55 45 L100 50 L55 55 L50 100 L45 55 L0 50 L45 45 Z" fill="#efe9d8"/>
+        <path d="M50 0 L55 45 L100 50 L55 55 L50 100 L45 55 L0 50 L45 45 Z" fill="#ffffff"/>
         <path d="M50 36 L51.4 48.6 L64 50 L51.4 51.4 L50 64 L48.6 51.4 L36 50 L48.6 48.6 Z" fill="#0f0f0f"/>
       </svg>
     </div>
@@ -524,7 +524,7 @@ L50 64  L48.6 51.4  L36 50  L48.6 48.6  Z</code></pre>
   </div>
   <div class="footer-meta">
     <div class="left">
-      <svg class="mini-mark" viewBox="0 0 100 100"><path d="M50 0 L55 45 L100 50 L55 55 L50 100 L45 55 L0 50 L45 45 Z" fill="#efe9d8"/></svg>
+      <svg class="mini-mark" viewBox="0 0 100 100"><path d="M50 0 L55 45 L100 50 L55 55 L50 100 L45 55 L0 50 L45 45 Z" fill="#ffffff"/></svg>
       <span style="color: rgba(239,233,216,0.6);">Novawerk · 07</span>
     </div>
     <div style="color: rgba(239,233,216,0.6);">8 / 20</div>
@@ -621,20 +621,20 @@ L50 64  L48.6 51.4  L36 50  L48.6 48.6  Z</code></pre>
     <!-- colour default -->
     <div class="card" style="padding: 1.2rem 1.4rem;">
       <h3 style="font-size: 1rem; margin-bottom: 0.6rem;">Colour — default</h3>
-      <div style="background: #efe9d8; border-radius: 10px; padding: 1.2rem 1.4rem; display:flex; align-items:center; gap: 0.5em;">
+      <div style="background: #f4f4f5; border-radius: 10px; padding: 1.2rem 1.4rem; display:flex; align-items:center; gap: 0.5em;">
         <svg width="56" height="56" viewBox="0 0 100 100">
           <path d="M50 0 L55 45 L100 50 L55 55 L50 100 L45 55 L0 50 L45 45 Z" fill="#1f7a4a"/>
           <path d="M50 36 L51.4 48.6 L64 50 L51.4 51.4 L50 64 L48.6 51.4 L36 50 L48.6 48.6 Z" fill="#0a3920"/>
         </svg>
         <span style="font-family:'Cabinet Grotesk', sans-serif; font-weight: 800; font-size: 2.2rem; letter-spacing: -0.05em; color: #1f7a4a;">Novawerk</span>
       </div>
-      <p class="x-small muted" style="margin-top: 0.7rem;">Green mark + green wordmark on cream. The canonical lockup.</p>
+      <p class="x-small muted" style="margin-top: 0.7rem;">Green mark + green wordmark on a light ground. The canonical lockup.</p>
     </div>
 
     <!-- mixed -->
     <div class="card" style="padding: 1.2rem 1.4rem;">
       <h3 style="font-size: 1rem; margin-bottom: 0.6rem;">Mixed — green + ink</h3>
-      <div style="background: #efe9d8; border-radius: 10px; padding: 1.2rem 1.4rem; display:flex; align-items:center; gap: 0.5em;">
+      <div style="background: #f4f4f5; border-radius: 10px; padding: 1.2rem 1.4rem; display:flex; align-items:center; gap: 0.5em;">
         <svg width="56" height="56" viewBox="0 0 100 100">
           <path d="M50 0 L55 45 L100 50 L55 55 L50 100 L45 55 L0 50 L45 45 Z" fill="#1f7a4a"/>
           <path d="M50 36 L51.4 48.6 L64 50 L51.4 51.4 L50 64 L48.6 51.4 L36 50 L48.6 48.6 Z" fill="#0a3920"/>
@@ -647,7 +647,7 @@ L50 64  L48.6 51.4  L36 50  L48.6 48.6  Z</code></pre>
     <!-- single ink -->
     <div class="card" style="padding: 1.2rem 1.4rem;">
       <h3 style="font-size: 1rem; margin-bottom: 0.6rem;">Single ink — mono</h3>
-      <div style="background: #efe9d8; border-radius: 10px; padding: 1.2rem 1.4rem; display:flex; align-items:center; gap: 0.5em;">
+      <div style="background: #f4f4f5; border-radius: 10px; padding: 1.2rem 1.4rem; display:flex; align-items:center; gap: 0.5em;">
         <svg width="56" height="56" viewBox="0 0 100 100">
           <path d="M50 0 L55 45 L100 50 L55 55 L50 100 L45 55 L0 50 L45 45 Z" fill="#0f0f0f"/>
           <path d="M50 36 L51.4 48.6 L64 50 L51.4 51.4 L50 64 L48.6 51.4 L36 50 L48.6 48.6 Z" fill="#ffffff"/>
@@ -662,10 +662,10 @@ L50 64  L48.6 51.4  L36 50  L48.6 48.6  Z</code></pre>
       <h3 style="font-size: 1rem; margin-bottom: 0.6rem;">Dark — reverse</h3>
       <div style="background: #0f0f0f; border-radius: 10px; padding: 1.2rem 1.4rem; display:flex; align-items:center; gap: 0.5em;">
         <svg width="56" height="56" viewBox="0 0 100 100">
-          <path d="M50 0 L55 45 L100 50 L55 55 L50 100 L45 55 L0 50 L45 45 Z" fill="#efe9d8"/>
+          <path d="M50 0 L55 45 L100 50 L55 55 L50 100 L45 55 L0 50 L45 45 Z" fill="#ffffff"/>
           <path d="M50 36 L51.4 48.6 L64 50 L51.4 51.4 L50 64 L48.6 51.4 L36 50 L48.6 48.6 Z" fill="#0f0f0f"/>
         </svg>
-        <span style="font-family:'Cabinet Grotesk', sans-serif; font-weight: 800; font-size: 2.2rem; letter-spacing: -0.05em; color: #efe9d8;">Novawerk</span>
+        <span style="font-family:'Cabinet Grotesk', sans-serif; font-weight: 800; font-size: 2.2rem; letter-spacing: -0.05em; color: #f4f4f5;">Novawerk</span>
       </div>
       <p class="x-small muted" style="margin-top: 0.7rem;">Dark surfaces. The core punches through to the ink ground — pure void.</p>
     </div>
@@ -743,7 +743,7 @@ L50 64  L48.6 51.4  L36 50  L48.6 48.6  Z</code></pre>
       <p class="x-small muted">16 px radius — M3 "large"</p>
     </div>
     <div class="card" style="text-align:center; padding: 1.8rem 1.4rem;">
-      <div style="display:inline-flex; padding: 0.6rem 1.4rem; background: var(--ink); color: var(--cream); border-radius: 999px; font-size: 0.85rem; margin-bottom: 0.8rem;">Button →</div>
+      <div style="display:inline-flex; padding: 0.6rem 1.4rem; background: var(--ink); color: var(--canvas); border-radius: 999px; font-size: 0.85rem; margin-bottom: 0.8rem;">Button →</div>
       <h3>Pills</h3>
       <p class="x-small muted">999 px — for CTAs and pills</p>
     </div>
@@ -852,7 +852,7 @@ L50 64  L48.6 51.4  L36 50  L48.6 48.6  Z</code></pre>
     </div>
     <div class="card">
       <h3>Cards over banded sections</h3>
-      <p class="small muted">Group related content in soft-edged cards (16 px radius) on cream — not full-width colour bands.</p>
+      <p class="small muted">Group related content in soft-edged cards (16 px radius) on the grey ground — not full-width colour bands.</p>
     </div>
     <div class="card green">
       <h3>Earn the loud moment</h3>
@@ -880,8 +880,8 @@ L50 64  L48.6 51.4  L36 50  L48.6 48.6  Z</code></pre>
       <p class="small muted">Horizontal lockup for full surfaces; mark alone for compact contexts (favicon, avatar, inline accent).</p>
     </div>
     <div class="card">
-      <h3>✓ Cream as a colour</h3>
-      <p class="small muted">Not a default. <span class="mono">#efe9d8</span> is the room the brand lives in.</p>
+      <h3>✓ A quiet ground</h3>
+      <p class="small muted">Soft grey <span class="mono">#f4f4f5</span> and white. No cream, no beige.</p>
     </div>
     <div class="card">
       <h3>✓ Sharp mark, soft UI</h3>
@@ -909,16 +909,16 @@ L50 64  L48.6 51.4  L36 50  L48.6 48.6  Z</code></pre>
   <h2 class="tight"><em class="accent">Avoid</em> these.</h2>
   <div class="grid-4" style="margin-top: 2.2rem;">
     <div style="text-align:center;">
-      <div class="dont" style="background: var(--cream); border-radius: 12px; padding: 1.4rem; margin-bottom: 0.8rem;">
+      <div class="dont" style="background: var(--canvas); border-radius: 12px; padding: 1.4rem; margin-bottom: 0.8rem;">
         <svg width="84" height="84" viewBox="0 0 100 100">
           <rect width="100" height="100" rx="22" fill="#1f7a4a"/>
-          <path d="M50 14 L53.5 46.5 L86 50 L53.5 53.5 L50 86 L46.5 53.5 L14 50 L46.5 46.5 Z" fill="#efe9d8"/>
+          <path d="M50 14 L53.5 46.5 L86 50 L53.5 53.5 L50 86 L46.5 53.5 L14 50 L46.5 46.5 Z" fill="#ffffff"/>
         </svg>
       </div>
       <p class="x-small muted">No tile or rounded square around the mark.</p>
     </div>
     <div style="text-align:center;">
-      <div class="dont" style="background: var(--cream); border-radius: 12px; padding: 1.4rem; margin-bottom: 0.8rem;">
+      <div class="dont" style="background: var(--canvas); border-radius: 12px; padding: 1.4rem; margin-bottom: 0.8rem;">
         <svg width="84" height="84" viewBox="0 0 100 100">
           <defs>
             <linearGradient id="bad-grad" x1="0" y1="0" x2="1" y2="1">
@@ -932,13 +932,13 @@ L50 64  L48.6 51.4  L36 50  L48.6 48.6  Z</code></pre>
       <p class="x-small muted">No gradients on the outer mark.</p>
     </div>
     <div style="text-align:center;">
-      <div class="dont" style="background: var(--cream); border-radius: 12px; padding: 1.4rem; margin-bottom: 0.8rem; display:flex; justify-content:center; align-items:center; min-height: 116px;">
+      <div class="dont" style="background: var(--canvas); border-radius: 12px; padding: 1.4rem; margin-bottom: 0.8rem; display:flex; justify-content:center; align-items:center; min-height: 116px;">
         <span style="font-family:'Times New Roman', serif; font-weight: 700; font-style: italic; font-size: 1.7rem; color: var(--green);">Novawerk</span>
       </div>
       <p class="x-small muted">No re-lettering the wordmark.</p>
     </div>
     <div style="text-align:center;">
-      <div class="dont" style="background: var(--cream); border-radius: 12px; padding: 1.4rem; margin-bottom: 0.8rem; display:flex; justify-content:center; align-items:center; min-height: 116px;">
+      <div class="dont" style="background: var(--canvas); border-radius: 12px; padding: 1.4rem; margin-bottom: 0.8rem; display:flex; justify-content:center; align-items:center; min-height: 116px;">
         <span style="font-family:'Cabinet Grotesk', sans-serif; font-weight: 800; font-size: 1.4rem; color: var(--green); letter-spacing: 0.18em; text-transform: uppercase;">NOVAWERK</span>
       </div>
       <p class="x-small muted">No all-caps, no tracked-out display.</p>
@@ -997,7 +997,7 @@ L50 64  L48.6 51.4  L36 50  L48.6 48.6  Z</code></pre>
       </div>
       <div class="card-mockup dark">
         <svg width="36" height="36" viewBox="0 0 100 100">
-          <path d="M50 0 L55 45 L100 50 L55 55 L50 100 L45 55 L0 50 L45 45 Z" fill="#efe9d8"/>
+          <path d="M50 0 L55 45 L100 50 L55 55 L50 100 L45 55 L0 50 L45 45 Z" fill="#ffffff"/>
           <path d="M50 36 L51.4 48.6 L64 50 L51.4 51.4 L50 64 L48.6 51.4 L36 50 L48.6 48.6 Z" fill="#0f0f0f"/>
         </svg>
         <div>
@@ -1020,13 +1020,13 @@ L50 64  L48.6 51.4  L36 50  L48.6 48.6  Z</code></pre>
         </div>
         <div class="avatar-mockup dark">
           <svg width="46" height="46" viewBox="0 0 100 100">
-            <path d="M50 0 L55 45 L100 50 L55 55 L50 100 L45 55 L0 50 L45 45 Z" fill="#efe9d8"/>
+            <path d="M50 0 L55 45 L100 50 L55 55 L50 100 L45 55 L0 50 L45 45 Z" fill="#ffffff"/>
             <path d="M50 36 L51.4 48.6 L64 50 L51.4 51.4 L50 64 L48.6 51.4 L36 50 L48.6 48.6 Z" fill="#0f0f0f"/>
           </svg>
         </div>
         <div class="avatar-mockup green">
           <svg width="46" height="46" viewBox="0 0 100 100">
-            <path d="M50 0 L55 45 L100 50 L55 55 L50 100 L45 55 L0 50 L45 45 Z" fill="#efe9d8"/>
+            <path d="M50 0 L55 45 L100 50 L55 55 L50 100 L45 55 L0 50 L45 45 Z" fill="#ffffff"/>
             <path d="M50 36 L51.4 48.6 L64 50 L51.4 51.4 L50 64 L48.6 51.4 L36 50 L48.6 48.6 Z" fill="#0a3920"/>
           </svg>
         </div>

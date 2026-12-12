@@ -24,7 +24,7 @@ hero 图样例。
 - **细化** prompt 变量（项目特定的 hero 镜头怎么拍）
 
 **不能改** 的：
-- `--color-accent` `#1f7a4a`、`--color-background` `#efe9d8`、
+- `--color-accent` `#1f7a4a`、`--color-canvas` `#f4f4f5`、
   `--color-foreground` `#0f0f0f` 三个核心色
 - Nova Star 的形状、构造、用法规则（见 [brand-mark](../../brand/mark.md)）
 - Typography（Cabinet Grotesk + Inter）
@@ -85,7 +85,7 @@ What a "good" promo screenshot of this project looks like:
 | Decision        | Choice                                    |
 |-----------------|-------------------------------------------|
 | Device frame    | <iPhone 15 mock / browser frame / none>   |
-| Background      | <cream #efe9d8 / project hero color>      |
+| Background      | <white #ffffff / project hero color>      |
 | Aspect          | <3:4 xiaohongshu / 1:1 LinkedIn>          |
 | Caption position| <left / right / overlay / none>           |
 | Annotation style| <pill labels / arrows / numbered / none>  |

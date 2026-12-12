@@ -37,7 +37,7 @@ export const LANG_LABEL: Record<PostLang, string> = { zh: "中文", en: "English
 
 /** The cards' colours (packages/promo/src/cards/templates.ts). */
 export const CARD_INK = "#050505"
-export const CARD_CREAM = "#f3efe6"
+export const CARD_PAPER = "#ffffff"
 export const CARD_GREEN = "#38e07b"
 
 /** A monogram and colour per platform, for the small chips. */
@@ -116,10 +116,10 @@ export function PostThumb({ post, className }: { post: Post; className?: string 
   return (
     <div
       className={cn("relative flex h-20 w-full overflow-hidden rounded-sm border border-black/20", className)}
-      style={{ backgroundColor: CARD_INK, color: CARD_CREAM }}
+      style={{ backgroundColor: CARD_INK, color: CARD_PAPER }}
     >
       <span className="absolute top-1.5 left-2 right-2 flex items-center justify-between font-mono text-[7px] tracking-[0.15em] uppercase">
-        <span style={{ color: CARD_CREAM, opacity: 0.8 }}>Novawerk</span>
+        <span style={{ color: CARD_PAPER, opacity: 0.8 }}>Novawerk</span>
         <span style={{ color: CARD_GREEN }}>{CARD_DESIGNS[post.kind].label.replace("NN", String(post.seq).padStart(2, "0"))}</span>
       </span>
       <div className="relative mt-auto flex min-w-0 flex-col gap-0.5 p-2 pr-10">
