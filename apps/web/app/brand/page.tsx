@@ -25,12 +25,12 @@ const ASSETS: Asset[] = [
   { file: "nova-star-horizontal-dark", name: "Horizontal, dark", note: "Dark surfaces and social cards.", ground: "ink", wide: true },
   { file: "nova-star", name: "Nova Star, colour", note: "Avatars and small spaces.", ground: "paper" },
   { file: "nova-star-bw", name: "Nova Star, single ink", note: "One-colour print.", ground: "paper" },
-  { file: "nova-star-dark", name: "Nova Star, dark", note: "Cream star on ink.", ground: "ink" },
+  { file: "nova-star-dark", name: "Nova Star, dark", note: "White star on ink.", ground: "ink" },
 ];
 
 const COLOURS = [
   { name: "Novawerk green", hex: "#1f7a4a", swatch: "bg-[#1f7a4a]", text: "text-paper" },
-  { name: "Cream", hex: "#efe9d8", swatch: "bg-[#efe9d8]", text: "text-ink" },
+  { name: "White", hex: "#ffffff", swatch: "bg-[#ffffff] ring-1 ring-line", text: "text-ink" },
   { name: "Ink", hex: "#0f0f0f", swatch: "bg-[#0f0f0f]", text: "text-paper" },
 ];
 

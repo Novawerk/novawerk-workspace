@@ -272,7 +272,7 @@ const ratioOf = (format: keyof typeof CARD_FORMATS) => `${CARD_FORMATS[format].w
 
 function Avatar({ className }: { className?: string }) {
   return (
-    <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full bg-[#efe9d8]", className)}>
+    <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full bg-muted", className)}>
       <NovaStar className="size-5" />
     </span>
   )

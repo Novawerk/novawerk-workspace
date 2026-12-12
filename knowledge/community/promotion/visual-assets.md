@@ -15,14 +15,14 @@ updated: 2026-10-03
 > EVA 风格：黑底、压扁的粗宋体 / 衬线大写标题（Noto Serif SC / Noto Serif）、等宽字的
 > HUD（IBM Plex Mono）、荧光绿 `#38e07b` 作唯一信号色（Nova Star 的绿点亮），帖子文字，加一张项目
 > 自己的封面或截图，四个尺寸直接下载。不用生图模型。下面的 prompt 只在你想**手工**
-> 另做一张氛围图时参考；第 4 节的尺寸对模版同样适用。帖子卡片和网站不同，不用 cream 底，
+> 另做一张氛围图时参考；第 4 节的尺寸对模版同样适用。帖子卡片和网站不同，
 > 见 NB-ADR-0009。每类帖子的样子在 admin 的 Posts → Templates。
 
 ## 1. Shared visual anchors
 
 每张图必须暗示或包含这些元素：
 
-- **配色** —— cream 背景 `#efe9d8`（"the room"）、accent green `#1f7a4a`、
+- **配色** —— 白色或浅灰背景 `#ffffff` / `#f4f4f5`、accent green `#1f7a4a`、
   可选 expressive blue `#2a5dc8`
 - **Nova Star** —— 四角尖星，绿色，中间的小星是镂空（透出背景色，不填深绿）；**不要**圆角 / 描边 / 渐变 / 阴影。
   AI 生图经常画错，**默认做法是留空白让后期 Figma 合成 SVG** ——
@@ -79,13 +79,13 @@ busy background, more than two accent colors
 
 ```
 Editorial illustration in flat vector style. A single symbolic object
-representing <wish concept>, rendered in cream (#efe9d8) and accent
+representing <wish concept>, rendered on white (#ffffff) with accent
 green (#1f7a4a). The object sits off-center, asymmetric composition,
 generous whitespace around it. A small four-pointed star floats in
 the upper-right corner as a quiet brand mark — sharp edges, no
 rounding. Soft matte texture, no gradients, no shadows.
 
-Palette: cream #efe9d8 background, accent green #1f7a4a, ink #0f0f0f for any line work.
+Palette: white #ffffff background, accent green #1f7a4a, ink #0f0f0f for any line work.
 Aspect: 3:4 (xiaohongshu) | 1:1 (linkedin square) | 1.91:1 (linkedin link)
 ```
 
@@ -99,13 +99,13 @@ Aspect: 3:4 (xiaohongshu) | 1:1 (linkedin square) | 1.91:1 (linkedin link)
 
 **视觉角色**：低成本、有 momentum 感。**优先用实际截图**，套一个简单品牌框。
 
-不需要 AI 生图。Figma 做一个固定模版：cream 背景 + 项目名 caption +
+不需要 AI 生图。Figma 做一个固定模版：白色背景 + 项目名 caption +
 右下角 Nova Star 水印 + 中间留空贴截图。
 
 需要快速产出占位图时（**Nano Banana**）：
 
 ```
-A clean flat-lay frame on cream background (#efe9d8) with subtle paper texture.
+A clean flat-lay frame on a plain white background (#ffffff).
 Off-center composition with empty space in the middle for a screenshot to be
 pasted on top. Small four-pointed green star (#1f7a4a) in the bottom-right
 corner. Minimal, no decoration.
@@ -124,7 +124,7 @@ Aspect: 4:3
 ```
 Documentary-style photograph, natural window light, hands working on
 <artifact: keyboard / sketchbook / phone screen / paper map>,
-shallow depth of field. Warm cream walls (#efe9d8) in soft background.
+shallow depth of field. Plain white walls in soft background.
 Muted palette with forest green (#1f7a4a) accents on a single object
 in scene. Matte film grain, Kodak Portra 400 aesthetic. No faces, or
 only partial / from behind. Asymmetric composition, generous negative
@@ -147,7 +147,7 @@ space.
 
 ```
 Hero composition for a non-profit product launch. <product visual: device,
-app screen, artifact>. Cream background (#efe9d8). Accent green (#1f7a4a)
+app screen, artifact>. White background (#ffffff). Accent green (#1f7a4a)
 as a single point of contrast in the scene. Asymmetric layout, generous
 negative space, soft natural lighting from one side.
 
@@ -163,7 +163,7 @@ reads quietly.
 变体 — YIMA：
 
 ```
-A modern smartphone laying flat on a cream linen surface (#efe9d8),
+A modern smartphone laying flat on a plain white surface (#ffffff),
 screen showing a soft calendar interface with small green dot markers.
 The phone is angled off-center to the lower-left. Window light from the
 upper-right creates a gentle natural shadow. A small four-pointed green
@@ -177,7 +177,7 @@ photo, matte texture, no glare, no reflections.
 
 ```
 A hand-illustrated overhead map of Berlin, simplified in line work on
-cream paper (#efe9d8). Small marker dots in accent green (#1f7a4a)
+white paper (#ffffff). Small marker dots in accent green (#1f7a4a)
 scattered across districts. A pair of chopsticks resting diagonally
 over the map. Off-center, asymmetric. A four-pointed green star in the
 upper corner. Editorial illustration style, matte paper texture, no
@@ -200,7 +200,7 @@ shadows.
 引用卡 prompt：
 
 ```
-A clean editorial quote card. Cream background (#efe9d8). A large
+A clean editorial quote card. White background (#ffffff). A large
 quotation mark glyph in accent green (#1f7a4a) at the top-left, slightly
 oversized. Below it, the quote text set in elegant sans-serif:
 
@@ -229,7 +229,7 @@ Aspect: 3:4 (xiaohongshu carousel) or 1:1 (linkedin)
 
 ```
 Wide-angle documentary photograph of a community workspace at golden hour.
-Cream walls (#efe9d8), scattered sketches and laptops on a wood table,
+White walls, scattered sketches and laptops on a wood table,
 a half-finished whiteboard with illegible writing in the background.
 Empty chairs suggest people just stepped out. Warm afternoon light.
 Muted palette with a single forest green (#1f7a4a) accent on one object

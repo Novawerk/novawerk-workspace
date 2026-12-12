@@ -16,11 +16,11 @@ const LEN = 105;
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 const out = Easing.bezier(0.16, 1, 0.3, 1);
 
-// --- A · Editorial: cream paper, a giant serif 6, a hairline from pitch to store -------------
+// --- A · Editorial: white paper, a giant serif 6, a hairline from pitch to store -------------
 
 function SketchEditorial() {
   const f = useCurrentFrame();
-  const cream = "#f3efe6";
+  const paper = "#ffffff";
   const six = interpolate(f, [0, 18], [1, 0], { ...clamp, easing: out });
   const weeks = progress(f, 10, 14);
   const rule = interpolate(f, [26, 56], [0, 1], { ...clamp, easing: out });
@@ -29,7 +29,7 @@ function SketchEditorial() {
   const line = progress(f, 62, 16);
   const push = 1 + 0.035 * (f / LEN);
   return (
-    <AbsoluteFill style={{ background: cream, color: color.ink, overflow: "hidden" }}>
+    <AbsoluteFill style={{ background: paper, color: color.ink, overflow: "hidden" }}>
       <div style={{ position: "absolute", inset: 0, transform: `scale(${push})`, transformOrigin: "50% 40%" }}>
         <div style={{ position: "absolute", left: 60, top: 40, fontFamily: serif, fontSize: 820, lineHeight: 1, letterSpacing: -30, transform: `translateY(${six * 420}px)`, clipPath: "inset(0 0 0 0)" }}>6</div>
         <div style={{ position: "absolute", left: 520, top: 560, fontFamily: serifItalic, fontSize: 200, lineHeight: 1, opacity: weeks, transform: `translateX(${(1 - weeks) * 40}px)` }}>weeks</div>

@@ -28,7 +28,7 @@ import { cn } from "@nw/ui/lib/utils"
 import { Page } from "@/components/page"
 import { CopyLine, NewPostDialog } from "@/components/posts/add-post"
 import { saveBlob, useCardImage } from "@/components/posts/card-image"
-import { CARD_CREAM, CARD_GREEN, CARD_INK, LANG_LABEL, PlatformMark } from "@/components/posts/post-meta"
+import { CARD_PAPER, CARD_GREEN, CARD_INK, LANG_LABEL, PlatformMark } from "@/components/posts/post-meta"
 import { dataSource } from "@/lib/data-source"
 import { errorMessage } from "@/lib/errors"
 
@@ -95,7 +95,7 @@ function TemplateButton({ kind, active, onClick }: { kind: PostKind; active: boo
       {/* A sketch of the card in the brand's colours; the real one renders on the right. */}
       <span
         className="relative flex h-14 w-[42px] shrink-0 flex-col justify-end overflow-hidden rounded-[3px] border border-black/20 p-1"
-        style={{ backgroundColor: CARD_INK, color: CARD_CREAM }}
+        style={{ backgroundColor: CARD_INK, color: CARD_PAPER }}
       >
         <span className="absolute top-1 right-1 left-1 h-px" style={{ backgroundColor: CARD_GREEN }} />
         <span className="line-clamp-2 origin-left scale-x-[0.86] font-serif text-[8px] leading-none font-black uppercase">{card.headline}</span>
