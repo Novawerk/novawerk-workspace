@@ -26,6 +26,7 @@ import { devGitHubRoutes } from "./dev-github.js";
 import { cronRoutes } from "./routes/cron.js";
 import { postExportRoutes } from "./routes/admin/post-exports.js";
 import { publicRoutes } from "./routes/public.js";
+import { aiCheckRoutes } from "./ai-check/routes.js";
 import { webhookRoutes } from "./routes/webhooks.js";
 import type { ApiEnv, AppDeps } from "./types.js";
 
@@ -93,6 +94,7 @@ export function createApp(deps: AppDeps) {
     .get("/health", (c) => c.json({ ok: true as const }, 200))
     .route("/public", publicRoutes({ ...deps, logger }))
     .route("/public/intake", intakeChatRoutes({ ...deps, logger }))
+    .route("/public/ai-check", aiCheckRoutes({ aiCheck: deps.aiCheck, logger }))
     .route("/public/events", eventRoutes(deps))
     .route("/public", boardRoutes(deps, tokens))
     // The old paths: the GitHub App's callback, and the website until it moves to /auth.
