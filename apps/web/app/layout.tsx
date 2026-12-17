@@ -3,7 +3,9 @@ import { Geist, Geist_Mono } from "next/font/google";
 
 import { BoardProviders } from "@/components/board/providers";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
+import { JsonLd } from "@/components/json-ld";
 import { getIdentity, getPledge } from "@/lib/knowledge";
+import { siteJsonLd } from "@/lib/seo";
 import { SITE_NAME, SITE_URL, TAGLINE } from "@/lib/site";
 
 import "./globals.css";
@@ -28,15 +30,23 @@ export const metadata: Metadata = {
   },
   description,
   applicationName: SITE_NAME,
+  keywords: ["Novawerk", "open source", "non-profit", "community", "early ideas", "side projects", "AI", "contribute"],
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
   openGraph: {
     type: "website",
     siteName: SITE_NAME,
-    locale: "en",
+    locale: "en_US",
+    url: "/",
     title: `${SITE_NAME} — ${TAGLINE}`,
     description,
   },
   twitter: {
     card: "summary_large_image",
+    title: `${SITE_NAME} — ${TAGLINE}`,
+    description,
   },
 };
 
@@ -55,6 +65,7 @@ export default function RootLayout({ children, modal }: LayoutProps<"/">) {
     // already have dark tokens (the builders scene) to light, so they match the page.
     <html lang="en" data-theme="light" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
+        <JsonLd data={siteJsonLd(description)} />
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:text-paper"

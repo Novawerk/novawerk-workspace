@@ -1,13 +1,19 @@
 import type { CtaTarget } from "@nw/contracts";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { JsonLd } from "@/components/json-ld";
 import { ProjectCard } from "@/components/project-card";
 import { Section } from "@/components/section";
 import { buttonAccent, buttonOutline, container, eyebrow } from "@/components/ui";
 import { trackClick } from "@/lib/analytics";
 import { getIdentity } from "@/lib/knowledge";
 import { getProjects } from "@/lib/projects";
+import { projectsJsonLd } from "@/lib/seo";
+
+// The title, description and previews come from the root layout.
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default function HomePage() {
   const { headline, tagline } = getIdentity();
@@ -87,13 +93,16 @@ async function ProjectsGrid() {
     return <p className="border border-line p-6 text-muted">No projects to show yet. Check back soon.</p>;
   }
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
-      {projects.map((project) => (
-        <li key={project.slug}>
-          <ProjectCard project={project} />
-        </li>
-      ))}
-    </ul>
+    <>
+      <JsonLd data={projectsJsonLd(projects)} />
+      <ul className="grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+        {projects.map((project) => (
+          <li key={project.slug}>
+            <ProjectCard project={project} />
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 

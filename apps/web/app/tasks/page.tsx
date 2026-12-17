@@ -4,12 +4,13 @@ import { Suspense } from "react";
 import { getBoardCounts, getTaskPage } from "@/lib/board";
 
 import { TaskBoard, TaskBoardFallback } from "./task-board";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Tasks",
   description: "Open tasks on the software Novawerk runs on: the site, the admin panel, the API and the agents. Anyone can read them; contributors propose a plan.",
-  alternates: { canonical: "/tasks" },
-};
+  path: "/tasks",
+});
 
 /**
  * The board. The default view (active tasks, recently updated) is cached and prerendered; the

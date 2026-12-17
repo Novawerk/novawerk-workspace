@@ -14,12 +14,13 @@ import { trackClick } from "@/lib/analytics";
 import { getBlocks, getContributorPage, getInitiators, getTaskPage } from "@/lib/board";
 
 import { FromJoinNote, PledgeLine, VisitorSignInLine } from "./contribute-client";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Contribute",
   description: "Help build an AI-native community. Pick an open task on the software Novawerk runs on, propose a plan, and ship it.",
-  alternates: { canonical: "/contribute" },
-};
+  path: "/contribute",
+});
 
 const STEPS = [
   ["Pick a task", "Every task has a size, an area and a list of what done looks like. Browse without an account."],

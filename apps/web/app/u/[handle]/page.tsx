@@ -7,6 +7,7 @@ import { BoardOffline } from "@/components/board/bits";
 import { ProfileView } from "@/components/board/profile-view";
 import { container } from "@/components/ui";
 import { getProfile } from "@/lib/board";
+import { pageMetadata } from "@/lib/seo";
 
 import { OwnerActions } from "./owner-actions";
 
@@ -16,11 +17,11 @@ export async function generateMetadata({ params }: PageProps<"/u/[handle]">): Pr
   const { handle } = await params;
   const profile = valid(handle) ? await getProfile(handle) : "missing";
   if (!profile || profile === "missing") return { title: "Profile", robots: { index: false } };
-  return {
+  return pageMetadata({
     title: `${profile.name} (@${profile.handle})`,
     description: profile.bio ?? `@${profile.handle} builds Novawerk's tools with us.`,
-    alternates: { canonical: `/u/${profile.handle}` },
-  };
+    path: `/u/${profile.handle}`,
+  });
 }
 
 /** A public profile. Private, unknown and suspended handles are a 404. */

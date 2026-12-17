@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 
 import { Section } from "@/components/section";
 import { buttonSmallInk, buttonSmallOutline, container, eyebrow } from "@/components/ui";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Brand",
   description: "Download the Novawerk logo (Nova Star and horizontal lockup) as SVG or PNG, with our colours.",
-  alternates: { canonical: "/brand" },
-};
+  path: "/brand",
+});
 
 type Asset = {
   file: string;
