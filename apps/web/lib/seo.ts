@@ -1,13 +1,10 @@
 import type { PublicProject } from "@nw/contracts";
 import type { Metadata } from "next";
 
-import { CONTACT_EMAIL, GITHUB_URL, SITE_NAME, SITE_URL, TAGLINE } from "@/lib/site";
+import { CONTACT_EMAIL, GITHUB_URL, LINKEDIN_URL, SITE_NAME, SITE_URL, TAGLINE } from "@/lib/site";
 
-/**
- * Profiles that are Novawerk's own, for `sameAs` in the structured data. Add the LinkedIn
- * company page here once its address is final.
- */
-export const SAME_AS: string[] = [GITHUB_URL];
+/** Profiles that are Novawerk's own, for `sameAs` in the structured data. */
+export const SAME_AS: string[] = [GITHUB_URL, LINKEDIN_URL];
 
 /**
  * A page's title, description and address, set the same way for search engines and link previews.
