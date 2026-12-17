@@ -9,12 +9,13 @@ import { container, eyebrow, textLink } from "@/components/ui";
 import { getContributorPage } from "@/lib/board";
 import { getIdentity, getMission, getPrinciples, getProcess } from "@/lib/knowledge";
 import { CONTACT_EMAIL } from "@/lib/site";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "About",
   description: "Who we are, what we believe, and how a Novawerk project moves from idea to something real.",
-  alternates: { canonical: "/about" },
-};
+  path: "/about",
+});
 
 const pad = (n: number) => String(n).padStart(2, "0");
 

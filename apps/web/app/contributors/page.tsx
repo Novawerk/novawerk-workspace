@@ -5,12 +5,13 @@ import { scenePeople } from "@/components/board/wall";
 import { BuildersScene } from "@/components/builders/builders-scene";
 import { container, eyebrow, textLink } from "@/components/ui";
 import { getBlocks, getContributorPage, getInitiators } from "@/lib/board";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Contributors",
   description: "Everyone who merged a task or had an idea accepted on Novawerk's task board, and the people who started our projects. One block at a time.",
-  alternates: { canonical: "/contributors" },
-};
+  path: "/contributors",
+});
 
 /**
  * The page is the builders scene: every merged task is a block, carried up by the person who did

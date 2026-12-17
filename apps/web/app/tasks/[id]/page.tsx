@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { BoardOffline } from "@/components/board/bits";
 import { container, textLink } from "@/components/ui";
 import { getTask } from "@/lib/board";
+import { pageMetadata } from "@/lib/seo";
 
 import { TaskView } from "./task-view";
 
@@ -14,11 +15,7 @@ export async function generateMetadata({ params }: PageProps<"/tasks/[id]">): Pr
   const n = parseTaskId((await params).id);
   const task = n ? await getTask(formatTaskId(n)) : "missing";
   if (!task || task === "missing") return { title: "Task" };
-  return {
-    title: `${task.id}: ${task.title}`,
-    description: task.summary,
-    alternates: { canonical: `/tasks/${task.id}` },
-  };
+  return pageMetadata({ title: `${task.id}: ${task.title}`, description: task.summary, path: `/tasks/${task.id}` });
 }
 
 /** One task: what and why, done when, proposals, the thread and the timeline. */
