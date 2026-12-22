@@ -73,6 +73,9 @@ text, account ids or addresses into this repo, an issue or a pull request.
   a 401, never anonymous. Agents' proposals stay drafts until confirmed in the browser, and
   everything they write is marked "via agent". Tested in `packages/tasks/src/tokens.test.ts` and
   `apps/api/test/agents-access.test.ts`.
+- **The stats key reads counts only.** `STATS_READ_KEY` opens `GET /stats/traffic` and nothing
+  else, compared in constant time. The answer holds totals, never a visit id or an event. Tested
+  in `apps/api/test/stats.test.ts`.
 - **The README workflow runs no outside code.** `contributors.yml` runs on a schedule, a manual
   run or a repository_dispatch, checks out `main`, reads our public API and commits only
   `README.md`. It is the only workflow with `contents: write`; nothing here uses

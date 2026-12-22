@@ -33,7 +33,7 @@ import {
   type Database,
 } from "@nw/db";
 
-const TIME_ZONE = "Europe/Berlin";
+export const TIME_ZONE = "Europe/Berlin";
 /** Rows in each "top" list. */
 const TOP = 10;
 
@@ -52,7 +52,7 @@ export function addDays(day: string, n: number): string {
 }
 
 /** Midnight at the start of a Berlin calendar day, as an instant. */
-const startOf = (day: string) => sql`(${day}::date::timestamp at time zone ${sql.raw(`'${TIME_ZONE}'`)})`;
+export const startOf = (day: string) => sql`(${day}::date::timestamp at time zone ${sql.raw(`'${TIME_ZONE}'`)})`;
 
 // Expressions below are built without bound parameters (sql.raw for our own constants), so the
 // same expression in SELECT and GROUP BY renders identically and Postgres accepts the grouping.
@@ -66,7 +66,7 @@ const countWhere = (condition: SQL) => sql<number>`count(*) filter (where ${cond
 const visitsWhere = (condition: SQL) =>
   sql<number>`count(distinct ${ae.visitId}) filter (where ${condition})`.mapWith(Number);
 const sumOf = (key: string) => sql<number>`coalesce(sum(${intProp(key)}), 0)`.mapWith(Number);
-const berlinDay = sql<string>`to_char((${ae.createdAt} at time zone ${sql.raw(`'${TIME_ZONE}'`)})::date, 'YYYY-MM-DD')`;
+export const berlinDay = sql<string>`to_char((${ae.createdAt} at time zone ${sql.raw(`'${TIME_ZONE}'`)})::date, 'YYYY-MM-DD')`;
 
 const byMode = <T>(make: () => T): Record<IntakeAnalyticsMode, T> =>
   Object.fromEntries(INTAKE_ANALYTICS_MODES.map((mode) => [mode, make()])) as Record<IntakeAnalyticsMode, T>;

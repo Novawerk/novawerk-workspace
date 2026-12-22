@@ -27,6 +27,7 @@ import { cronRoutes } from "./routes/cron.js";
 import { postExportRoutes } from "./routes/admin/post-exports.js";
 import { publicRoutes } from "./routes/public.js";
 import { aiCheckRoutes } from "./ai-check/routes.js";
+import { statsRoutes } from "./routes/stats.js";
 import { webhookRoutes } from "./routes/webhooks.js";
 import type { ApiEnv, AppDeps } from "./types.js";
 
@@ -105,6 +106,7 @@ export function createApp(deps: AppDeps) {
     .route("/admin", adminRoutes({ ...deps, logger }))
     .route("/cron", cronRoutes({ ...deps, logger }))
     .route("/exports", postExportRoutes(deps))
+    .route("/stats", statsRoutes(deps))
     .route("/webhooks", webhookRoutes({ ...deps, logger }))
     .route("/dev/github", devGitHubRoutes({ ...deps, logger }));
 

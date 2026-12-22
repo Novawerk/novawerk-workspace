@@ -150,6 +150,7 @@ and production. "—" means unset.
 | `CHAT_URL`, `CHAT_SSO_SECRET` | — (`/auth/chat` answers 404) | `https://chat.novawerk.io` and 32+ random characters, the same as the chat's `CHAT_SSO_SECRET` (NB-ADR-0014). Rotate both together |
 | `CHAT_BOT_URL` | — (`/cron/chat-notices` does nothing) | the bot's messages URL for the task board room, `https://chat.novawerk.io/rooms/<room id>/<bot key>/messages`. Secret: the bot key is in it. See "Task board news in the chat" |
 | `WEB_READ_KEY` | — | 32+ random characters, the same on the web (`WEB_READ_KEY`): the website's server reads the task board without the anonymous 600/h limit |
+| `STATS_READ_KEY` | — (`/stats/traffic` answers 404) | 32+ random characters (`openssl rand -hex 32`): reads novawerk.io's visit counts and nothing else. To take access away, change it |
 | `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_INSTALLATION_ID` | — (with `DEV_LOGIN`, pull requests are opened and merged on `/dev/github`) | the App's id `5317582`, its private key (PEM), installation `171409213` |
 | `GITHUB_WEBHOOK_SECRET` | — (`/webhooks/github` answers 404; `/dev/github` delivers instead) | the App's webhook secret, 16+ characters |
 

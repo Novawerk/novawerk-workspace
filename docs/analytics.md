@@ -112,6 +112,17 @@ calendar days in Europe/Berlin, today included.
   came through the chat.
 - **Inbox now** — status counts, the oldest unreviewed item, pending outbox emails.
 
+## Reading the counts from outside
+
+`GET /stats/traffic?from=YYYY-MM-DD&to=YYYY-MM-DD` → `TrafficStats` (in `@nw/contracts`), for a
+dashboard that isn't the admin panel. Both days are included, at most 400 days, Europe/Berlin.
+It sends visits and page views per day (per hour too, for one or two days) and the top pages,
+referrers, countries and devices. Counts only: no visit ids, no events, nothing about pitches,
+members or email. Days without visits are left out.
+
+The caller sends `Authorization: Bearer $STATS_READ_KEY`. The key opens this one route. Without
+`STATS_READ_KEY` in the API's env the route answers 404.
+
 ## Adding an event
 
 1. Add it to `webEventInput` in `packages/contracts/src/index.ts` (enum-like props only).
