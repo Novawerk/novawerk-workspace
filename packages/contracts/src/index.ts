@@ -1475,6 +1475,7 @@ export type AdminChatEvent =
 //
 //   POST /public/events  webEventsInput → 204   (the browser; text/plain JSON, so no preflight)
 //   GET  /admin/metrics  metricsQuery   → AdminMetrics
+//   GET  /stats/traffic  trafficQuery   → TrafficStats   (Bearer STATS_READ_KEY)
 //
 // Every event is a name, the page path and a few enum-like props. Never anything a visitor
 // typed, never an IP, a user agent or a stored id: `visit` is random per page load and lives
@@ -1601,6 +1602,34 @@ export const metricsQuery = z.object({
   days: z.coerce.number().int().min(1).max(400).default(30),
 });
 export type MetricsQuery = z.infer<typeof metricsQuery>;
+
+/** GET /stats/traffic: two calendar days in Europe/Berlin, both included. */
+export const trafficQuery = z
+  .object({ from: z.iso.date(), to: z.iso.date() })
+  .refine((q) => q.from <= q.to, { path: ["from"], message: "`from` is after `to`" })
+  .refine((q) => Date.parse(q.to) - Date.parse(q.from) < 400 * 86_400_000, { path: ["from"], message: "At most 400 days" });
+export type TrafficQuery = z.infer<typeof trafficQuery>;
+
+export interface TrafficCounts {
+  /** Distinct page loads: there are no cookies, so a returning visitor counts again. */
+  visits: number;
+  pageViews: number;
+}
+
+/** GET /stats/traffic. Days and hours without a page view are left out. */
+export interface TrafficStats {
+  from: string;
+  to: string;
+  timeZone: string;
+  daily: (TrafficCounts & { date: string })[];
+  /** Filled for ranges of one or two days, otherwise empty. */
+  hourly: (TrafficCounts & { date: string; hour: number })[];
+  /** Page views per path; the lists below count visits. At most ten rows each. */
+  pages: { key: string; value: number }[];
+  referrers: { key: string; value: number }[];
+  countries: { key: string; value: number }[];
+  devices: { key: string; value: number }[];
+}
 
 export interface IntakeFunnel {
   /** Page loads where the chat opened. */

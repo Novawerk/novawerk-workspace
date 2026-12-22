@@ -247,6 +247,10 @@ export function readEnv(env: EnvSource): ResolvedEnv {
   if (webReadKey && webReadKey.length < MIN_SESSION_SECRET_LENGTH) {
     problems.push(`WEB_READ_KEY must be at least ${MIN_SESSION_SECRET_LENGTH} characters`);
   }
+  const statsReadKey = get("STATS_READ_KEY");
+  if (statsReadKey && statsReadKey.length < MIN_SESSION_SECRET_LENGTH) {
+    problems.push(`STATS_READ_KEY must be at least ${MIN_SESSION_SECRET_LENGTH} characters`);
+  }
   const contributorOrigins = get("CONTRIBUTOR_ORIGINS");
   // Novawerk Chat sign-in: both or neither.
   const chatUrl = get("CHAT_URL");
@@ -281,6 +285,7 @@ export function readEnv(env: EnvSource): ResolvedEnv {
       adminOrigins: list(get("ADMIN_ORIGINS") ?? ENV_DEFAULTS.ADMIN_ORIGINS),
       ...(contributorOrigins ? { contributorOrigins: list(contributorOrigins) } : {}),
       ...(webReadKey ? { webReadKey } : {}),
+      ...(statsReadKey ? { statsReadKey } : {}),
       ...(githubWebhookSecret ? { githubWebhookSecret: loadConfig(["githubWebhook"], env).githubWebhook.secret.trim() } : {}),
       googleClientId,
       sessionSecret,

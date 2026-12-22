@@ -53,6 +53,8 @@ export interface ApiConfig {
    * anonymous per-network limit (Vercel's shared egress IPs would hit it). Unset: no exemption.
    */
   webReadKey?: string;
+  /** The key for GET /stats/traffic, which only reads visit counts. Unset: it answers 404. */
+  statsReadKey?: string;
   /** GitHub's webhook signing secret. Unset: POST /webhooks/github answers 404. */
   githubWebhookSecret?: string;
   /** Public origins of this API and of the website: the links in newsletter emails point there. */
