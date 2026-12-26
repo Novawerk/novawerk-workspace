@@ -79,7 +79,9 @@ text, account ids or addresses into this repo, an issue or a pull request.
   ends the connection; 90 idle days end it too. No token is stored. Each call re-reads the
   connection and the account: disconnecting stops it at once, and losing the maintainer role, a
   suspension or closing the account ends it for good. Signing out of novawerk.io does **not** end it;
-  disconnect at `/operator`. It can't make anyone a maintainer or reopen an account. Changes are
+  disconnect at `/operator`. It can't make anyone a maintainer, lift a suspension or
+  reopen a closed account, except by accepting an application, which needs a yes and gives back a plain
+  member. Changes are
   logged before they run and capped per hour and server instance. **What is left:** Claude reads text
   strangers wrote (pitches, mail), and the server can't tell a real yes from an invented one. That
   is why sending and deleting are a separate tool, which Claude can be set to always ask about, and

@@ -221,11 +221,12 @@ once on our consent page. Code: `apps/api/src/operator/`.
   `act`, `act_final`) over a list of `/admin` routes (`catalogue.ts`). It calls each route in-process
   as the maintainer, so validation, roles and the outbox gate are the admin panel's own.
 - **Three levels.** `read` changes nothing. `act` is the day-to-day: edits, and decisions on pitches
-  and plans. `final` can't be undone: an email we wrote leaves, something is deleted or overwritten,
+  and plans (choosing a plan can't be undone, but it is the daily decision this exists for).
+  `final` is everything else that can't be undone: an email we wrote leaves, something is deleted or overwritten,
   an account closes. It only runs through `act_final`, which needs the maintainer's own words in
   `approval`. The API can't check those words; it records them.
 - **What leaves by email.** Our acceptance and decline templates, unedited, once the maintainer decided
-  on the pitch (`send-template`). Any other outbox email only as the maintainer saw it: Claude sends
+  on the pitch (`send-template`), unless a name in it looks like a link. Any other outbox email only as the maintainer saw it: Claude sends
   recipient, subject and text along, and the API refuses if the email reads differently
   (`send-exact`). Task board decisions mail their fixed notices as always, with Claude's note quoted.
 - **Email.** `GET /admin/inbound` reads mail to info@ from Resend. An answer is an outbox email with
@@ -233,7 +234,7 @@ once on our consent page. Code: `apps/api/src/operator/`.
 - **Log.** Every change writes an `operator_actions` row before it runs: what, why, the approval, the
   result. Not the content. Maintainers see everyone's at `https://api.novawerk.io/operator`, and
   disconnect there. Each new connection is announced to info@.
-- **Browser only:** who is a maintainer, reopening an account, sign-in, file uploads and downloads.
+- **Browser only:** who is a maintainer, lifting a suspension, reopening an account from Members, sign-in, file uploads and downloads.
 
 ## Per-member isolation
 

@@ -25,6 +25,7 @@ import {
 } from "@nw/contracts";
 import {
   contributorModeration,
+  endOperatorConnections,
   members,
   postReports,
   taskEvents,
@@ -945,6 +946,7 @@ export async function setContributorSuspended(
       createdAt: now,
     });
     if (!suspended) return;
+    await endOperatorConnections(tx, contributorId, now);
     const held = await tx
       .select({ id: tasks.id, status: tasks.status })
       .from(tasks)

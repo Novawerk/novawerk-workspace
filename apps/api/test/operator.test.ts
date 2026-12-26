@@ -13,7 +13,7 @@ import { createToken } from "@nw/tasks";
 import { CATALOGUE, LEFT_OUT, describeAction } from "../src/operator/catalogue.js";
 import { IDLE_DAYS, authenticateOperator, exchangeCode, refreshConnection, startConnection } from "../src/operator/connections.js";
 import { REDIRECT_URIS } from "../src/operator/oauth.js";
-import { TEST_MEMBERS, TEST_SECRET, createTestDb, makeApp, resetDb, sessionCookie, type TestApp } from "./helpers.js";
+import { ADMIN_ORIGIN, TEST_MEMBERS, TEST_SECRET, createTestDb, makeApp, resetDb, sessionCookie, type TestApp } from "./helpers.js";
 
 const API = "https://api.novawerk.io";
 const REDIRECT = REDIRECT_URIS[0]!;
@@ -388,6 +388,41 @@ describe("working", () => {
     expect((await db.select().from(outbox).where(eq(outbox.id, second.id)))[0]!.status).toBe("pending");
   });
 
+  it("doesn't send a template the pitch outgrew, or one with a link for a name", async () => {
+    const { app } = makeApp(db);
+    const { access } = await connect(app);
+    const declined = async (projectName: string) => {
+      const [row] = await db.insert(projectSubmissions).values({ ...pitch, projectName }).returning();
+      await tool(app, access, "act", { action: "POST /submissions/:id/decline", params: { id: row!.id }, reason: "Not now" });
+      return (await db.select().from(outbox).where(eq(outbox.relatedId, row!.id)))[0]!;
+    };
+    const send = async (id: string) =>
+      (await tool(app, access, "act", { action: "POST /outbox/:id/send-template", params: { id }, reason: "Tell them" })).text;
+    expect(await send((await declined("Win at evil.example")).id)).toMatch(/looks like a link/);
+    const mail = await declined("Kiez map");
+    await db.update(projectSubmissions).set({ status: "accepted" }).where(eq(projectSubmissions.id, mail.relatedId!));
+    expect(await send(mail.id)).toMatch(/decided differently/);
+    expect((await db.select().from(outbox)).every((m) => m.status === "pending")).toBe(true);
+  });
+
+  it("ends with the change itself, even if Claude never called in between", async () => {
+    const { app } = makeApp(db);
+    await db.update(members).set({ role: "maintainer" }).where(eq(members.id, "grace"));
+    const headers = { Cookie: await sessionCookie("grace"), Origin: ADMIN_ORIGIN, "Content-Type": "application/json" };
+    const call = async ([method, path, body]: readonly [string, string, object]) =>
+      expect((await app.request(path, { method, headers, body: JSON.stringify(body) })).status, path).toBeLessThan(300);
+    for (const [off, on] of [
+      [["PATCH", "/admin/members/ada", { role: "member" }], ["PATCH", "/admin/members/ada", { role: "maintainer" }]],
+      [["PATCH", "/admin/members/ada", { active: false }], ["PATCH", "/admin/members/ada", { active: true }]],
+      [["POST", "/admin/contributors/ada/suspend", { reason: "x" }], ["POST", "/admin/contributors/ada/unsuspend", { reason: "x" }]],
+    ] as const) {
+      const { access } = await connect(app);
+      await call(off);
+      await call(on);
+      expect((await rpc(app, access, "tools/list")).status, off[1]).toBe(401);
+    }
+  });
+
   it("sends any other email only with a yes, and only as the maintainer saw it", async () => {
     const { app } = makeApp(db, { outbox: { from: "Novawerk <info@novawerk.io>" } });
     const { access } = await connect(app);
@@ -434,8 +469,8 @@ describe("working", () => {
     expect((await tool(app, access, "act_final", reopen)).text).toMatch(/admin panel only/);
     const linus = async () => (await db.select().from(members).where(eq(members.id, "linus")))[0]!;
     expect(await linus()).toMatchObject({ active: false, role: "maintainer" });
-    const accept = { action: "POST /applications/:id/accept", params: { id: application!.id }, body: {}, reason: "Accept" };
-    expect((await tool(app, access, "act", accept)).isError).toBe(false);
+    const accept = { action: "POST /applications/:id/accept", params: { id: application!.id }, body: {}, reason: "Accept", approval: "yes" };
+    expect((await tool(app, access, "act_final", accept)).isError).toBe(false);
     expect(await linus()).toMatchObject({ active: true, role: "member" });
   });
 

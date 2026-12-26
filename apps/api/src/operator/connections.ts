@@ -189,7 +189,7 @@ export async function authenticateOperator(
   }
   const row = id ? await load(db, id) : undefined;
   if (!row || row.connection.revokedAt) return null;
-  // Demoted, suspended or closed: it ends for good, and doesn't wake up if the role comes back.
+  // The routes that demote, suspend or close already end it; this covers a change made by hand.
   if (!mayOperate(row.member)) {
     await revoke(db, row.connection.id, now);
     return null;

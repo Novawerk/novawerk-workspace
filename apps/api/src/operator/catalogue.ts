@@ -2,7 +2,8 @@
 //
 //   read     looks, changes nothing
 //   act      the day-to-day a maintainer asks for: edits, decisions on pitches and plans, and our
-//            two fixed pitch emails, unedited
+//            two fixed pitch emails, unedited. Choosing a plan is here too, though it can't be
+//            undone: it is the daily decision this exists for
 //   final    can't be taken back (an email we wrote leaves, something is deleted or overwritten,
 //            someone loses their account): the person says yes to exactly this first
 //
@@ -109,7 +110,7 @@ export const CATALOGUE: Record<string, Action> = {
   "GET /applications/:id": read("One application in full."),
   "GET /applications/:id/transcript": read("The intake conversation behind an application."),
   "PATCH /applications/:id": act("Set an application's status, reviewer, notes or member.", applicationUpdateInput),
-  "POST /applications/:id/accept": act("Accept an application: creates or links the member.", applicationAcceptInput),
+  "POST /applications/:id/accept": final("Accept an application: creates or links the member. If the linked account is closed, it opens again, as a member.", applicationAcceptInput),
 
   // ─── Email ────────────────────────────────────────────────────────────────
   "GET /inbound": read(
@@ -133,7 +134,7 @@ export const CATALOGUE: Record<string, Action> = {
   "PATCH /outbox/:id": act("Edit an email that is still waiting.", outboxUpdateInput),
   "POST /outbox/:id/reject": act("Drop a waiting email. It can never be sent; queue a new one instead."),
   "POST /outbox/:id/send-template": act(
-    "Send our acceptance or decline email for a pitch, exactly as the accept or decline action queued it. Refused if anyone edited it.",
+    "Send our acceptance or decline email for a pitch, exactly as the accept or decline action queued it. Refused if anyone edited it, if the pitch was decided differently since, or if a name in it looks like a link.",
   ),
   "POST /outbox/:id/send-exact": final(
     "Send this email now. Give the recipient, subject and body exactly as the maintainer saw them; it is refused if the email reads differently.",
@@ -158,7 +159,7 @@ export const CATALOGUE: Record<string, Action> = {
   ),
   "POST /proposals/:id/decline": act("Decline a plan with a note only its author sees." + MAILS, declineProposalInput),
   "GET /suggestions": read("Suggested tasks waiting for triage.", z.object({ sort: z.enum(SUGGESTION_SORTS).optional() })),
-  "POST /suggestions/:id/accept": act("Accept a suggestion as a task. Its screenshot, private until now, goes public with it: look at the suggestion first.", acceptSuggestionInput),
+  "POST /suggestions/:id/accept": final("Accept a suggestion as a task. Its screenshot, private until now, goes public with it." + MAILS, acceptSuggestionInput),
   "POST /suggestions/:id/duplicate": final("Mark a suggestion as a duplicate of another task. It ends there, and its screenshot is deleted.", duplicateSuggestionInput),
   "POST /suggestions/:id/ask": act("Ask the person who suggested it a question, in public." + MAILS, askInfoInput),
   "POST /suggestions/:id/decline": final("Decline a suggestion, with a note. It ends there, and its screenshot is deleted." + MAILS, declineSuggestionInput),
@@ -169,7 +170,6 @@ export const CATALOGUE: Record<string, Action> = {
   "GET /contributors": read("Everyone who contributes, with their Werk."),
   "GET /contributors/:id/moderation": read("Every suspension of a contributor, and who lifted it."),
   "POST /contributors/:id/suspend": final("Suspend someone: they lose the board and the chat until it is lifted.", moderationInput),
-  "POST /contributors/:id/unsuspend": act("Lift a suspension.", moderationInput),
   "GET /werk": read("The Werk ledger.", z.object({ contributor: z.string().optional() })),
   "POST /werk": act("Add a Werk row. The ledger is append-only: correct a mistake with another row.", werkAdjustInput),
 
@@ -248,6 +248,7 @@ const ASSISTANT = "The admin panel's own chat assistant.";
 
 /** Admin routes an operator can't call, and why. */
 export const LEFT_OUT: Record<string, string> = {
+  "POST /contributors/:id/unsuspend": "Lifting a suspension can give a maintainer the admin side back: decided in the admin panel.",
   "POST /outbox/:id/approve": "Operators send with send-exact or send-template, which check what is being sent.",
   "GET /submissions/:id/resume": FILE,
   "GET /applications/:id/resume": FILE,

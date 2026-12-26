@@ -13,12 +13,12 @@
 // The gate itself lives in @nw/email. This router never sends anything sendApproved() refuses.
 
 import { zValidator } from "@hono/zod-validator";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 
 import { OUTBOX_RELATED_TABLES, OUTBOX_STATUSES, outboxDraftInput, outboxExactInput, outboxUpdateInput } from "@nw/contracts";
-import { outbox, partners, type Database, type OutboxEmail } from "@nw/db";
+import { outbox, partners, projectSubmissions, type Database, type OutboxEmail } from "@nw/db";
 import { OutboxError, approveEmail, matchesExpected, queueEmail, rejectEmail, sendApproved, type ExpectedEmail } from "@nw/email";
 
 import { notFound, notFoundIfInvalid, rejectInvalid, validationFailed } from "../../http.js";
@@ -35,6 +35,22 @@ const CHANGED = {
   exact: "This email reads differently now. Show the maintainer the current text and ask again.",
   template: "Only our unedited acceptance and decline emails go out this way. Use send-exact.",
 };
+
+const LINK_LIKE = /[/@]|www\.|[\p{L}\d-]\.\p{L}{2,}/iu;
+
+/** Why this template must not go out unseen, if so: the pitch changed, or its names carry a link. */
+async function templateBlocked(db: Database, row: OutboxEmail): Promise<string | undefined> {
+  if (row.template === null) return CHANGED.template;
+  const [pitch] = await db
+    .select()
+    .from(projectSubmissions)
+    .where(sql`${projectSubmissions.id}::text = ${row.relatedId}`)
+    .limit(1);
+  if (!pitch || `pitch_${pitch.status}` !== row.template) return "The pitch was decided differently since. Reject this email.";
+  if (LINK_LIKE.test(`${pitch.name} ${pitch.projectName}`)) {
+    return "A name in this email looks like a link. Show it to the maintainer, then use send-exact.";
+  }
+}
 
 /** OutboxError → HTTP. */
 function refused(c: Context<ApiEnv>, err: unknown) {
@@ -180,9 +196,12 @@ export function outboxRoutes({ db, outbox: sender }: AdminDeps) {
       zValidator("json", outboxExactInput, rejectInvalid),
       async (c) => approveAndSend(c, c.req.valid("param").id, c.req.valid("json")),
     )
-    .post("/:id/send-template", zValidator("param", uuidParam, notFoundIfInvalid), async (c) =>
-      approveAndSend(c, c.req.valid("param").id, "template"),
-    )
+    .post("/:id/send-template", zValidator("param", uuidParam, notFoundIfInvalid), async (c) => {
+      const { id } = c.req.valid("param");
+      const row = await getRow(db, id);
+      const blocked = row && (await templateBlocked(db, row));
+      return blocked ? c.json({ error: blocked }, 409) : approveAndSend(c, id, "template");
+    })
 
     .post("/:id/reject", zValidator("param", uuidParam, notFoundIfInvalid), async (c) => {
       try {
