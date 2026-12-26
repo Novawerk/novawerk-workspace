@@ -7,6 +7,7 @@ import {
   type PublicPerson,
   type PublicTask,
   type SuggestionWhere,
+  type TaskArea,
   type TaskSize,
 } from "@nw/contracts";
 
@@ -35,13 +36,34 @@ export const STATE_DOT: Record<BoardState, string> = {
   closed: "bg-st-closed",
 };
 
-export const STATE_COLUMN: Record<Exclude<BoardState, "closed">, string> = {
-  suggested: "Suggested",
-  open: "Open",
-  proposed: "Proposals",
-  assigned: "In progress",
-  in_review: "In review",
-  done: "Done",
+/** Areas in words a newcomer knows. */
+export const AREA_LABELS: Record<TaskArea, string> = {
+  web: "Website",
+  admin: "Admin panel",
+  api: "API",
+  agents: "Agents",
+  docs: "Docs",
+  ci: "Build and checks",
+  posts: "Posts",
+};
+
+/** Where each area's code is in novawerk-workspace. */
+export const AREA_PATHS: Record<TaskArea, string> = {
+  web: "apps/web",
+  admin: "apps/admin",
+  api: "apps/api",
+  agents: "agents",
+  docs: "docs",
+  ci: ".github",
+  posts: "posts",
+};
+
+/** About how long each size takes, next to other work. */
+export const SIZE_TIME: Record<TaskSize, string> = {
+  S: "An afternoon or two",
+  M: "About a week of evenings",
+  L: "Two to three weeks",
+  XL: "A month or more",
 };
 
 export const ETA_LABELS: Record<ProposalEta, string> = {

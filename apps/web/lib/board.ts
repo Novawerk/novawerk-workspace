@@ -63,22 +63,6 @@ export async function getTask(id: string): Promise<PublicTaskDetail | "missing" 
   return res.ok ? res.data : res.notFound ? "missing" : null;
 }
 
-export type BoardCounts = { open: number; inProgress: number; done: number };
-
-/** Counts for the board's header ("4 open · 2 in progress · 9 done"), up to 100 each. */
-export async function getBoardCounts(): Promise<BoardCounts | null> {
-  "use cache";
-  cacheTag(TASKS_TAG);
-  const pages = await Promise.all(
-    ["open", "in_progress", "in_review", "done"].map((status) => read<PublicTaskPage>(`/public/tasks?status=${status}&limit=100`)),
-  );
-  const ok = pages.every((p) => p.ok);
-  lifetime(ok);
-  if (!ok) return null;
-  const [open, assigned, review, done] = pages.map((p) => (p.ok ? p.data.tasks.length : 0));
-  return { open, inProgress: assigned + review, done };
-}
-
 export async function getContributorPage(query = ""): Promise<PublicContributorPage | null> {
   "use cache";
   cacheTag(TASKS_TAG, CONTRIBUTORS_TAG);

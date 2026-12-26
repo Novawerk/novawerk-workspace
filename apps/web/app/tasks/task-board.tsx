@@ -2,58 +2,55 @@
 
 import {
   TASK_AREAS,
-  TASK_SIZE_WERK,
   TASK_SIZES,
   type MyProposal,
   type MyTasks as MyTasksData,
   type PublicTask,
   type PublicTaskPage,
-  type TaskStatusFilter,
 } from "@nw/contracts";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { EmptyState, Note, StatusDot } from "@/components/board/bits";
-import { ETA_LABELS, formatDate } from "@/components/board/labels";
+import { AREA_LABELS, ETA_LABELS, formatDate, SIZE_TIME } from "@/components/board/labels";
 import { SignInPanel } from "@/components/board/sign-in";
-import { TaskColumns, TaskList } from "@/components/board/task-row";
+import { TaskList } from "@/components/board/task-row";
 import { buttonAccent, buttonOutline, container, eyebrow, field, textLink } from "@/components/ui";
 import { track } from "@/lib/analytics";
 import { api } from "@/lib/contrib-api";
 import { useSession } from "@/lib/session";
-import type { BoardCounts } from "@/lib/board";
 
 import {
-  activeFilterCount,
+  BOARD_TABS,
   DEFAULT_FILTERS,
   filtersFrom,
-  filtersToApiQuery,
   filtersToSearch,
+  isFiltered,
+  isSmall,
+  matchesFilters,
+  sortForTab,
+  tabOf,
+  type BoardTab,
   type Filters,
 } from "./filters";
 
-/** The board's 34 px controls: the field style without its vertical padding, so the text isn't clipped. */
-const compactField = `${field.replace("py-2", "")} h-[34px] py-0`;
+const TAB_LABELS: Record<BoardTab, string> = { open: "Open", building: "In progress", ideas: "Ideas", done: "Done" };
 
-const STATUS_CHIPS: [TaskStatusFilter, string][] = [
-  ["active", "Active"],
-  ["suggested", "Suggested"],
-  ["open", "Open"],
-  ["proposals", "Has proposals"],
-  ["in_progress", "In progress"],
-  ["in_review", "In review"],
-  ["done", "Done"],
-  ["closed", "Closed"],
-  ["all", "All"],
-];
+const EMPTY: Record<BoardTab, { title: string; text: string }> = {
+  open: { title: "Every task is taken right now", text: "New ones land every week. Missing something? Suggest it." },
+  building: { title: "Nobody is building right now", text: "Take an open task and you're the first." },
+  ideas: { title: "No ideas waiting", text: "Something on the site or in our tools bothers you? Suggest a change, no code needed." },
+  done: { title: "Nothing finished yet", text: "Merged tasks land here, with the name of whoever built them." },
+};
 
-type FilterName = "search" | "area" | "size" | "status" | "skills" | "sort" | "view";
+type FilterName = "search" | "area" | "size" | "status";
+type SetFilters = (f: Filters, changed: FilterName | null) => void;
 
 type Props = {
-  /** The default board (active, recently updated), prerendered and cached. */
-  initial: PublicTaskPage | null;
-  counts: BoardCounts | null;
+  /** Everything not finished, and what's done: prerendered and cached. null: the API can't answer. */
+  active: PublicTaskPage | null;
+  done: PublicTaskPage | null;
 };
 
 /** The board with the URL's filters. Needs useSearchParams, so the page wraps it in Suspense. */
@@ -63,7 +60,7 @@ export function TaskBoard(props: Props) {
   const pathname = usePathname();
   const filters = useMemo(() => filtersFrom(new URLSearchParams(params.toString())), [params]);
 
-  const setFilters = (next: Filters, changed: FilterName | null) => {
+  const setFilters: SetFilters = (next, changed) => {
     if (changed) track("task_filter", { filter: changed });
     const search = filtersToSearch(next);
     router.replace(search ? `${pathname}?${search}` : pathname, { scroll: false });
@@ -73,36 +70,46 @@ export function TaskBoard(props: Props) {
   return <BoardShell {...props} filters={filters} setFilters={setFilters} />;
 }
 
-/** What renders before the URL is read (the prerendered page): the default board, no controls yet. */
+/** What renders before the URL is read (the prerendered page): the open tasks, no controls yet. */
 export function TaskBoardFallback(props: Props) {
   return <BoardShell {...props} filters={DEFAULT_FILTERS} setFilters={null} />;
 }
 
-function BoardShell({
-  initial,
-  counts,
-  filters,
-  setFilters,
-}: Props & { filters: Filters; setFilters: ((f: Filters, changed: FilterName | null) => void) | null }) {
-  const apiQuery = filtersToApiQuery(filters);
-  const isDefault = apiQuery === "";
-  const [loaded, setLoaded] = useState<{ query: string; page: PublicTaskPage | null; extra: PublicTask[]; cursor: string | null } | null>(null);
+/** A cached first page and whatever "Load more" added to it. */
+function usePages(first: PublicTaskPage | null, query: string) {
+  const [more, setMore] = useState<PublicTaskPage | null>(null);
   const [loading, setLoading] = useState(false);
+  const cursor = more ? more.nextCursor : (first?.nextCursor ?? null);
+  const loadMore = async () => {
+    setLoading(true);
+    const res = await api<PublicTaskPage>(`/public/tasks?${query}&cursor=${cursor}`);
+    setLoading(false);
+    if (res.ok) setMore({ tasks: [...(more?.tasks ?? []), ...res.data.tasks], nextCursor: res.data.nextCursor });
+  };
+  const tasks = useMemo(() => {
+    const all = [...(first?.tasks ?? []), ...(more?.tasks ?? [])];
+    return [...new Map(all.map((t) => [t.id, t])).values()];
+  }, [first, more]);
+  return { tasks, offline: first === null, hasMore: cursor !== null, loading, loadMore };
+}
+
+function BoardShell({ active, done, filters, setFilters }: Props & { filters: Filters; setFilters: SetFilters | null }) {
+  const activePages = usePages(active, "limit=100");
+  const donePages = usePages(done, "status=done&limit=100");
+  const pagesOf = (tab: BoardTab) => (tab === "done" ? donePages : activePages);
+
   const [query, setQuery] = useState(filters.q);
   const [syncedQ, setSyncedQ] = useState(filters.q);
   /** The last search the box itself put in the URL. */
   const [sentQ, setSentQ] = useState(filters.q);
-  // The URL changed from outside the box (Back, a cleared filter): show its search. When the
+  // The URL changed from outside the box (Back, cleared filters): show its search. When the
   // change is the box's own debounced update, keep what was typed since.
   if (syncedQ !== filters.q) {
     setSyncedQ(filters.q);
     if (filters.q !== sentQ) setQuery(filters.q);
   }
-  const searchId = useId();
-  const skillsId = useId();
-  const sortId = useId();
 
-  // Typing in the search box updates the URL after a short pause.
+  // The list follows the box at once; the URL follows after a short pause.
   useEffect(() => {
     if (!setFilters || query === filters.q) return;
     const t = setTimeout(() => {
@@ -112,201 +119,178 @@ function BoardShell({
     return () => clearTimeout(t);
   }, [query, filters, setFilters]);
 
-  // Non-default filters: ask the API from the browser.
-  useEffect(() => {
-    if (isDefault) return;
-    let cancelled = false;
-    void api<PublicTaskPage>(`/public/tasks?${apiQuery}`).then((res) => {
-      if (cancelled) return;
-      setLoaded({ query: apiQuery, page: res.ok ? res.data : null, extra: [], cursor: res.ok ? res.data.nextCursor : null });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [apiQuery, isDefault]);
-
-  const fromServer = useMemo(() => ({ query: "", page: initial, extra: [] as PublicTask[], cursor: initial?.nextCursor ?? null }), [initial]);
-  const current = isDefault
-    ? loaded?.query === "" ? loaded : fromServer
-    : loaded?.query === apiQuery
-      ? loaded
-      : null;
-  const tasks = useMemo(() => (current?.page ? [...current.page.tasks, ...current.extra] : []), [current]);
-  const offline = current !== null && current.page === null;
-
-  const loadMore = async () => {
-    if (!current?.cursor) return;
-    setLoading(true);
-    const res = await api<PublicTaskPage>(`/public/tasks?${filtersToApiQuery(filters, current.cursor)}`);
-    setLoading(false);
-    if (!res.ok) return;
-    setLoaded({ ...current, extra: [...current.extra, ...res.data.tasks], cursor: res.data.nextCursor });
+  const shown = { ...filters, q: query };
+  const update = (next: Partial<Filters>, changed: FilterName | null) => {
+    if ("q" in next) setQuery(next.q ?? "");
+    setSentQ(next.q ?? query);
+    setFilters?.({ ...shown, ...next }, changed);
   };
+  const clear = () => update({ q: "", area: "", size: "" }, null);
 
-  const skills = useMemo(
-    () => [...new Set([...(initial?.tasks ?? []), ...tasks].flatMap((t) => t.skills.map((s) => s.toLowerCase())))].sort(),
-    [initial, tasks],
-  );
-  const n = activeFilterCount(filters);
-  const update = setFilters ?? (() => {});
-  const clearAll = () => {
-    setQuery("");
-    update({ ...DEFAULT_FILTERS, view: filters.view }, null);
-  };
-  const toggle = <T extends string>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
-  const chip =
-    "h-[30px] shrink-0 border border-line-strong bg-paper px-[11px] text-[13px] whitespace-nowrap aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-paper disabled:opacity-60";
-  const label = "w-14 shrink-0 font-mono text-xs text-muted max-sm:w-full";
+  // An idea has no part and no size until a maintainer accepts it, so only the search narrows ideas.
+  const filtersFor = (tab: BoardTab) => (tab === "ideas" ? { ...shown, area: "" as const, size: "" as const } : shown);
+  const inTab = (tab: BoardTab) => pagesOf(tab).tasks.filter((t) => tabOf(t) === tab && matchesFilters(t, filtersFor(tab)));
+  const pages = pagesOf(filters.tab);
+  const tasks = sortForTab(inTab(filters.tab), filters.tab);
+  const narrowed = isFiltered(filtersFor(filters.tab));
+  const disabled = !setFilters;
 
   return (
-    <div className={container}>
-      <div className="flex flex-wrap items-end justify-between gap-4 pt-10 pb-5">
+    <div className={`${container} pb-16`}>
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5 pt-10 pb-7">
         <div className="grid gap-2">
-          <p className={eyebrow}>Open to everyone</p>
           <h1 className="text-4xl font-semibold tracking-tight">Tasks</h1>
-          <p className="text-muted">
-            {counts ? `${counts.open} open · ${counts.inProgress} in progress · ${counts.done} done` : "Small tasks on the software Novawerk runs on."}
+          <p className="max-w-[52ch] text-[17px] text-muted">
+            Real work on the software Novawerk runs on. Pick a task, say how you&apos;d do it, open a pull request.{" "}
+            <Link href="/contribute" className={textLink}>
+              How it works
+            </Link>
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href="/tasks/suggest" className={`${buttonOutline} h-10`}>
-            Suggest a task
-          </Link>
-          <div className="inline-flex border border-line-strong" role="group" aria-label="View">
-            {(["list", "board"] as const).map((v) => (
-              <button
-                key={v}
-                type="button"
-                aria-pressed={filters.view === v}
-                disabled={!setFilters}
-                onClick={() => update({ ...filters, view: v }, "view")}
-                className="h-10 px-3 text-sm text-muted capitalize aria-pressed:bg-ink aria-pressed:text-paper"
-              >
-                {v}
-              </button>
-            ))}
-          </div>
-        </div>
+        <Link href="/tasks/suggest" className={buttonOutline}>
+          Suggest a task
+        </Link>
       </div>
 
-      <div role="search" className="grid gap-3 border-y border-line py-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <label htmlFor={searchId} className={label}>
-            Search
-          </label>
-          <input
-            id={searchId}
-            type="search"
-            value={query}
-            disabled={!setFilters}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Title or NW-id"
-            className={`${compactField} max-w-[360px]`}
-          />
-        </div>
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <span className={label}>Area</span>
-          <div className="flex min-w-0 gap-1.5 max-sm:flex-nowrap max-sm:overflow-x-auto sm:flex-wrap [scrollbar-width:none]">
-            {TASK_AREAS.map((a) => (
-              <button key={a} type="button" disabled={!setFilters} aria-pressed={filters.area.includes(a)} className={`${chip} font-mono`} onClick={() => update({ ...filters, area: toggle(filters.area, a) }, "area")}>
-                {a}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className={label}>Size</span>
-          <div className="flex flex-wrap gap-1.5">
-            {TASK_SIZES.map((s) => (
-              <button key={s} type="button" disabled={!setFilters} aria-pressed={filters.size.includes(s)} className={chip} onClick={() => update({ ...filters, size: toggle(filters.size, s) }, "size")}>
-                {s} · {TASK_SIZE_WERK[s]}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <span className={label}>Status</span>
-          <div className="flex min-w-0 gap-1.5 max-sm:flex-nowrap max-sm:overflow-x-auto sm:flex-wrap [scrollbar-width:none]">
-            {STATUS_CHIPS.map(([k, name]) => (
-              <button key={k} type="button" disabled={!setFilters} aria-pressed={filters.status === k} className={chip} onClick={() => update({ ...filters, status: k }, "status")}>
-                {name}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <label htmlFor={skillsId} className={label}>
-            Skills
-          </label>
-          <select id={skillsId} disabled={!setFilters} value={filters.skills} onChange={(e) => update({ ...filters, skills: e.target.value }, "skills")} className={`${compactField} max-w-[240px]`}>
-            <option value="">Any skill</option>
-            {skills.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <label htmlFor={sortId} className={label}>
-            Sort
-          </label>
-          <select
-            id={sortId}
-            disabled={!setFilters}
-            value={filters.sort}
-            onChange={(e) => update({ ...filters, sort: e.target.value === "votes" ? "votes" : "updated" }, "sort")}
-            className={`${compactField} max-w-[240px]`}
-          >
-            <option value="updated">Recently updated</option>
-            <option value="votes">Most wanted (suggestions)</option>
-          </select>
-          {n > 0 ? (
-            <button type="button" className={`${textLink} text-sm`} onClick={() => clearAll()}>
-              Clear {n} {n === 1 ? "filter" : "filters"}
+      <div role="group" aria-label="Which tasks" className="flex gap-5 overflow-x-auto border-b border-line-strong [scrollbar-width:none] sm:gap-7">
+        {BOARD_TABS.map((tab) => {
+          const p = pagesOf(tab);
+          return (
+            <button
+              key={tab}
+              type="button"
+              disabled={disabled}
+              aria-pressed={filters.tab === tab}
+              onClick={() => update({ tab }, "status")}
+              className="h-11 shrink-0 border-b-2 border-transparent text-[15px] whitespace-nowrap text-muted hover:text-ink aria-pressed:border-accent aria-pressed:font-medium aria-pressed:text-ink"
+            >
+              {TAB_LABELS[tab]}
+              {p.offline ? null : (
+                <span className="ml-1.5 font-normal text-muted tabular-nums">
+                  {inTab(tab).length}
+                  {p.hasMore ? "+" : ""}
+                </span>
+              )}
             </button>
-          ) : null}
-        </div>
+          );
+        })}
       </div>
 
-      {filters.status === "suggested" || filters.sort === "votes" ? (
-        <p className="pt-4 text-[13px] text-muted">Votes help us choose. They don&apos;t decide: a maintainer still triages every suggestion. Votes earn no Werk.</p>
+      <div role="search" className="grid grid-cols-2 gap-2 py-4 sm:grid-cols-[minmax(0,1fr)_180px_250px]">
+        <input
+          type="search"
+          aria-label="Search tasks"
+          value={query}
+          disabled={disabled}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search by word, skill or NW-id"
+          className={`${field} h-11 max-sm:col-span-2`}
+        />
+        {filters.tab === "ideas" ? null : (
+          <>
+            <select aria-label="Part of Novawerk" value={filters.area} disabled={disabled} onChange={(e) => update({ area: e.target.value as Filters["area"] }, "area")} className={`${field} h-11`}>
+              <option value="">Any part</option>
+              {TASK_AREAS.map((a) => (
+                <option key={a} value={a}>
+                  {AREA_LABELS[a]}
+                </option>
+              ))}
+            </select>
+            <select aria-label="How long it takes" value={filters.size} disabled={disabled} onChange={(e) => update({ size: e.target.value as Filters["size"] }, "size")} className={`${field} h-11`}>
+              <option value="">Any length</option>
+              {TASK_SIZES.map((s) => (
+                <option key={s} value={s}>
+                  {SIZE_TIME[s]} ({s})
+                </option>
+              ))}
+            </select>
+          </>
+        )}
+      </div>
+
+      {filters.tab === "ideas" && tasks.length > 0 ? (
+        <p className="pb-4 text-sm text-muted">A maintainer reads every idea. A +1 helps us choose; it doesn&apos;t decide.</p>
       ) : null}
 
-      <div className="pt-5 pb-12" aria-busy={loading || current === null}>
-        {current === null ? (
-          <p className="py-8 text-sm text-muted">Loading tasks…</p>
-        ) : offline ? (
-          <EmptyState title="The task board is offline right now">We couldn&apos;t load the tasks. Please try again in a few minutes.</EmptyState>
-        ) : tasks.length === 0 ? (
-          <EmptyState
-            title="No tasks match these filters"
-            actions={
-              <>
-                <button type="button" className={buttonOutline} onClick={() => clearAll()}>
-                  Clear filters
+      {pages.offline ? (
+        <EmptyState title="The task board is offline right now">We couldn&apos;t load the tasks. Please try again in a few minutes.</EmptyState>
+      ) : tasks.length === 0 ? (
+        <EmptyState
+          title={narrowed ? "No tasks match" : EMPTY[filters.tab].title}
+          actions={
+            <>
+              {narrowed ? (
+                <button type="button" className={buttonOutline} onClick={clear}>
+                  Clear search and filters
                 </button>
+              ) : null}
+              {filters.tab === "building" && !narrowed ? (
+                <button type="button" className={buttonOutline} onClick={() => update({ tab: "open" }, "status")}>
+                  See open tasks
+                </button>
+              ) : (
                 <Link href="/tasks/suggest" className={buttonOutline}>
                   Suggest a task
                 </Link>
-              </>
-            }
-          >
-            Try fewer filters. New tasks land every week. Missing something? Suggest it.
-          </EmptyState>
-        ) : filters.view === "board" ? (
-          <TaskColumns tasks={tasks} />
-        ) : (
-          <TaskList tasks={tasks} />
-        )}
-        {current?.cursor && tasks.length > 0 ? (
-          <div className="mt-4 flex justify-center">
-            <button type="button" onClick={loadMore} disabled={loading} className={buttonOutline}>
-              {loading ? "Loading…" : "Load more"}
-            </button>
+              )}
+            </>
+          }
+        >
+          {narrowed ? "Try another word, or look at every task." : EMPTY[filters.tab].text}
+        </EmptyState>
+      ) : filters.tab === "open" ? (
+        <OpenTasks tasks={tasks} />
+      ) : (
+        <TaskList tasks={tasks} />
+      )}
+
+      {pages.hasMore ? (
+        <div className="mt-4 flex justify-center">
+          <button type="button" onClick={pages.loadMore} disabled={pages.loading || disabled} className={buttonOutline}>
+            {pages.loading ? "Loading…" : "Load more"}
+          </button>
+        </div>
+      ) : null}
+
+      {filters.tab === "open" && !pages.offline ? (
+        <div className="mt-12 grid gap-8 border-t border-line pt-8 sm:grid-cols-2">
+          <section className="grid content-start gap-1.5">
+            <h2 className="font-semibold">You don&apos;t have to write code</h2>
+            <p className="max-w-[46ch] text-[15px] text-muted">
+              Found a bug, or missing something? <Link href="/tasks/suggest" className={textLink}>Suggest it</Link>. When a maintainer accepts your idea, it goes on the board with your name.
+            </p>
+          </section>
+          <section className="grid content-start gap-1.5">
+            <h2 className="font-semibold">Work with your coding agent</h2>
+            <p className="max-w-[46ch] text-[15px] text-muted">
+              Your agent can read this board and draft a plan for you to confirm. <Link href="/settings/tokens" className={textLink}>Connect it</Link>.
+            </p>
+          </section>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Small tasks first, under their own heading, so a newcomer sees where to start. */
+function OpenTasks({ tasks }: { tasks: PublicTask[] }) {
+  const groups = [
+    { id: "small", title: "Good first tasks", text: "From an afternoon to a week of evenings.", tasks: tasks.filter(isSmall) },
+    { id: "big", title: "Bigger pieces", text: "Two weeks or more. Ask in the thread if anything is unclear.", tasks: tasks.filter((t) => !isSmall(t)) },
+  ].filter((g) => g.tasks.length > 0);
+  return (
+    <div className="grid gap-10">
+      {groups.map((g) => (
+        <section key={g.id} aria-labelledby={`open-${g.id}`} className="grid gap-3">
+          <div className="flex flex-wrap items-baseline gap-x-3">
+            <h2 id={`open-${g.id}`} className="text-lg font-semibold tracking-tight">
+              {g.title}
+            </h2>
+            <p className="text-sm text-muted">{g.text}</p>
           </div>
-        ) : null}
-      </div>
+          <TaskList tasks={g.tasks} />
+        </section>
+      ))}
     </div>
   );
 }
@@ -361,7 +345,7 @@ function MyTasks() {
         <EmptyState
           title="You have no tasks yet"
           actions={
-            <Link href="/tasks?status=open" className={buttonAccent}>
+            <Link href="/tasks" className={buttonAccent}>
               Browse open tasks
             </Link>
           }
