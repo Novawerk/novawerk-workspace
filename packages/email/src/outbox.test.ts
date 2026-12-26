@@ -131,6 +131,16 @@ describe("sendApproved — the gate", () => {
     expect(sendMock).toHaveBeenCalledTimes(1);
   });
 
+  it("an answer lands in the conversation it answers; anything but a Message-ID is refused", async () => {
+    const id = await queueEmail(db, { ...DRAFT, inReplyTo: "<abc@mail.example>" });
+    await approveInDb(id);
+    await sendApproved(db, id, SEND_OPTS);
+    expect(sendMock.mock.calls[0]![0]).toMatchObject({
+      headers: { "In-Reply-To": "<abc@mail.example>", References: "<abc@mail.example>" },
+    });
+    expect(await refusalCode(queueEmail(db, { ...DRAFT, inReplyTo: "<a@b>\r\nBcc: x@y.org" }))).toBe("invalid");
+  });
+
   it("two senders racing on the same approved row send it once", async () => {
     const id = await queueEmail(db, DRAFT);
     await approveInDb(id);

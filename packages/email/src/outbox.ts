@@ -50,7 +50,12 @@ export interface QueueEmailInput {
   /** What it is about, e.g. `project_submissions` + the row id. */
   relatedTable?: string;
   relatedId?: string;
+  /** The Message-ID of the email this answers: it then lands in the same conversation. */
+  inReplyTo?: string;
 }
+
+/** A Message-ID as mail headers carry it. Nothing else may reach a header. */
+const MESSAGE_ID = /^<[^\s<>]+>$/;
 
 // One plain address, no display name, no lists. Deliberately strict.
 const SINGLE_ADDRESS = /^[^\s@<>()[\]",;:]+@[^\s@<>()[\]",;:]+\.[^\s@<>()[\]",;:]+$/;
@@ -68,6 +73,9 @@ export async function queueEmail(db: Database, input: QueueEmailInput): Promise<
   }
   if (!input.body.trim()) throw new OutboxError("invalid", "queueEmail(): body is empty.");
   if (!draftedBy) throw new OutboxError("invalid", "queueEmail(): draftedBy is required.");
+  if (input.inReplyTo !== undefined && !MESSAGE_ID.test(input.inReplyTo)) {
+    throw new OutboxError("invalid", "queueEmail(): inReplyTo must be a Message-ID.");
+  }
 
   const [row] = await db
     .insert(outbox)
@@ -78,6 +86,7 @@ export async function queueEmail(db: Database, input: QueueEmailInput): Promise<
       draftedBy,
       relatedTable: input.relatedTable ?? null,
       relatedId: input.relatedId ?? null,
+      inReplyTo: input.inReplyTo ?? null,
       status: "pending",
     })
     .returning({ id: outbox.id });
@@ -176,7 +185,13 @@ export async function sendApproved(db: Database, outboxId: string, opts: SendOpt
   try {
     const resend = new Resend(opts.resendApiKey);
     const { data, error } = await resend.emails.send(
-      { from: opts.from, to: claimed.to, subject: claimed.subject, text: claimed.body },
+      {
+        from: opts.from,
+        to: claimed.to,
+        subject: claimed.subject,
+        text: claimed.body,
+        ...(claimed.inReplyTo ? { headers: { "In-Reply-To": claimed.inReplyTo, References: claimed.inReplyTo } } : {}),
+      },
       // One key per approval: a retry inside this call is deduplicated by Resend, while a
       // member's re-approval after a failure gets a fresh key and really retries.
       { idempotencyKey: `outbox-${claimed.id}-${claimed.approvedAt!.getTime()}` },

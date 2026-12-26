@@ -121,7 +121,8 @@ Agents write `records/` only through `@nw/records`' `RecordStore`, which accepts
 Every email to someone outside Novawerk goes through the `outbox` table.
 
 1. An agent calls `queueEmail()` → a `pending` row. That function cannot send.
-2. A member approves (`approveEmail()`, records who and when) or rejects it in the admin panel.
+2. A member approves (`approveEmail()`, records who and when) or rejects it in the admin panel, or
+   tells Claude to (below); Claude has to quote their yes.
 3. `sendApproved()` is the only path to Resend. It refuses unless the row is approved by a member
    and has never been sent. It first claims the row with a conditional update
    (`status = 'approved' AND sent_at IS NULL`), so two senders racing on one row send it once.
@@ -209,6 +210,25 @@ featured, order and slug stay with maintainers. The API enforces all of it (`app
 maintainer-only routes answer 403, and a project a member isn't on answers 404. Project files live in
 the private Blob store with a `documents.project_id`. Decision:
 NB-ADR-0008.
+
+## Claude as an operator
+
+A maintainer can run the admin side by asking Claude, without signing in each time (NB-ADR-0015).
+They add `https://api.novawerk.io/operator/mcp` to Claude as a custom connector and press Allow
+once on our consent page. Code: `apps/api/src/operator/`.
+
+- **Same routes, same rules.** The MCP server has five tools (`overview`, `list_actions`, `read`,
+  `act`, `act_final`) over a list of `/admin` routes (`catalogue.ts`). It calls each route in-process
+  as the maintainer, so validation, roles and the outbox gate are the admin panel's own.
+- **Three levels.** `read` changes nothing. `act` is an ordinary change. `final` can't be undone: an
+  email leaves, something is deleted, an account closes. It only runs through `act_final`, which
+  needs the maintainer's own words in `approval`. The API can't check those words; it records them.
+- **Email.** `GET /admin/inbound` reads mail to info@ from Resend. An answer is an outbox email with
+  `inReplyTo`, so it lands in the same conversation.
+- **Log.** Every change writes an `operator_actions` row before it runs: what, why, the approval, the
+  result. Never the content. The maintainer sees it at `https://api.novawerk.io/operator`, and
+  disconnects Claude there.
+- **Browser only:** who is a maintainer, sign-in, file uploads and downloads.
 
 ## Per-member isolation
 

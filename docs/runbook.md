@@ -41,6 +41,18 @@ Agents never send. They queue `pending` rows in the `outbox` table.
 mid-send. We never resend it automatically. Check Resend's log for that recipient; if it did not
 go out, set the row's `status` to `failed` and `sent_at` to null, then approve it again.
 
+## Let Claude run the admin side
+
+For maintainers (NB-ADR-0015; how it works: `architecture.md`, "Claude as an operator").
+
+1. In Claude: Settings → Connectors → Add custom connector. Name `Novawerk`, address
+   `https://api.novawerk.io/operator/mcp`. Connect, sign in to novawerk.io if asked, press Allow.
+2. In the connector's tool settings, let `overview`, `list_actions`, `read` and `act` run, and keep
+   `act_final` (sends email, deletes) on "ask every time" if you want a second check.
+3. What it changed, and Disconnect: <https://api.novawerk.io/operator>.
+
+Something looks wrong? Disconnect first: it stops at the next call. Then read the log there.
+
 ## A run failed
 
 Open the run in the Actions tab and read the failed step. Common causes:

@@ -581,6 +581,8 @@ export const outboxDraftInput = z
     body: outboxBody,
     relatedTable: z.enum(OUTBOX_RELATED_TABLES).optional(),
     relatedId: z.string().trim().min(1).max(100).optional(),
+    /** The Message-ID of the email this answers, as GET /admin/inbound/:id gives it. */
+    inReplyTo: z.string().trim().max(500).regex(/^<[^\s<>]+>$/, "A Message-ID, like <abc@mail.example>").optional(),
   })
   .refine((d) => (d.relatedTable === undefined) === (d.relatedId === undefined), {
     message: "Send relatedTable and relatedId together",

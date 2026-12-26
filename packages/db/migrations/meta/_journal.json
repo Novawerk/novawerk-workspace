@@ -183,6 +183,13 @@
       "when": 1796460809226,
       "tag": "0025_newsletter_issues",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798270626516,
+      "tag": "0026_careless_roland_deschain",
+      "breakpoints": true
     }
   ]
 }

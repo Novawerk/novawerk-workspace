@@ -329,6 +329,7 @@ const email = (o: Partial<OutboxEmail> & Pick<OutboxEmail, "id" | "to" | "subjec
   draftedBy: "intake",
   relatedTable: null,
   relatedId: null,
+  inReplyTo: null,
   status: "pending",
   approvedBy: null,
   approvedAt: null,

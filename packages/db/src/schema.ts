@@ -177,6 +177,60 @@ export const contributorTokens = pgTable(
   (t) => [index("contributor_tokens_contributor_idx").on(t.contributorId)],
 );
 
+/**
+ * A maintainer let Claude run the admin side (the operator MCP server, NB-ADR-0015). One row per
+ * "Allow" on the consent page: first the one-time code, then the refresh chain. No secret is
+ * stored in the clear: the code is hashed, and refresh tokens are signed, not saved.
+ */
+export const operatorConnections = pgTable(
+  "operator_connections",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    /** SHA-256 of the authorization code. */
+    codeHash: text("code_hash").notNull().unique(),
+    codeExpiresAt: timestamp("code_expires_at", { withTimezone: true }).notNull(),
+    codeUsedAt: timestamp("code_used_at", { withTimezone: true }),
+    codeChallenge: text("code_challenge").notNull(),
+    redirectUri: text("redirect_uri").notNull(),
+    /** Which refresh token of the chain is the live one; each refresh moves it on. */
+    refreshSeq: integer("refresh_seq").notNull().default(0),
+    refreshedAt: timestamp("refreshed_at", { withTimezone: true }),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("operator_connections_member_idx").on(t.memberId)],
+);
+
+/**
+ * Everything the operator MCP server changed or tried to change, written before it runs. Holds
+ * what was done and why, never the content (an email's text is in the outbox).
+ */
+export const operatorActions = pgTable(
+  "operator_actions",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    connectionId: uuid("connection_id").references(() => operatorConnections.id, { onDelete: "set null" }),
+    memberId: text("member_id").references(() => members.id, { onDelete: "set null" }),
+    /** The catalogue entry, e.g. `POST /proposals/:id/choose`. */
+    action: text("action").notNull(),
+    /** The same with its ids filled in. */
+    path: text("path").notNull(),
+    /** The names of the fields sent, not their values. */
+    fields: text("fields").array().notNull().default(sql`'{}'::text[]`),
+    reason: text("reason").notNull(),
+    /** The person's own words that allowed it, for actions that can't be undone. */
+    approval: text("approval"),
+    /** The HTTP status it ended with. Null: it never finished. */
+    status: integer("status"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("operator_actions_created_idx").on(t.createdAt)],
+);
+
 // ─── Portfolio (shown on the website, edited in the admin panel) ─────────────
 
 export const projectStatus = pgEnum("project_status", [
@@ -718,6 +772,8 @@ export const outbox = pgTable(
     /** What it is about, e.g. `project_submissions` + the row id. */
     relatedTable: text("related_table"),
     relatedId: text("related_id"),
+    /** The Message-ID this email answers, so it lands in the same conversation. */
+    inReplyTo: text("in_reply_to"),
     status: outboxStatus("status").notNull().default("pending"),
     approvedBy: text("approved_by").references(() => members.id, { onDelete: "set null" }),
     approvedAt: timestamp("approved_at", { withTimezone: true }),
@@ -1152,6 +1208,8 @@ export type OutboxEmail = typeof outbox.$inferSelect;
 export type NewOutboxEmail = typeof outbox.$inferInsert;
 export type AnalyticsEvent = typeof analyticsEvents.$inferSelect;
 export type ContributorToken = typeof contributorTokens.$inferSelect;
+export type OperatorConnection = typeof operatorConnections.$inferSelect;
+export type OperatorAction = typeof operatorActions.$inferSelect;
 export type Task = typeof tasks.$inferSelect;
 export type NewTask = typeof tasks.$inferInsert;
 export type TaskProposal = typeof taskProposals.$inferSelect;

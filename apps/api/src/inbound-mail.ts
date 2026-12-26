@@ -83,6 +83,36 @@ export async function fetchReceivedEmail(
   return receivedEmailSchema.parse(await res.json());
 }
 
+/** The fields we use from GET /emails/receiving (a list, without bodies). */
+const receivedListSchema = z.object({
+  has_more: z.boolean().nullish(),
+  data: z.array(
+    z.object({
+      id: z.string(),
+      from: z.string(),
+      to: z.array(z.string()).nullish(),
+      subject: z.string().nullish(),
+      created_at: z.string(),
+      attachments: z.array(z.object({ filename: z.string().nullish() })).nullish(),
+    }),
+  ),
+});
+
+/** The latest received emails, newest first. `after`: the last id of the page before. */
+export async function listReceivedEmails(
+  apiKey: string,
+  { limit, after }: { limit: number; after?: string },
+  fetchImpl: typeof fetch = fetch,
+) {
+  const query = new URLSearchParams({ limit: String(limit), ...(after ? { after } : {}) });
+  const res = await fetchImpl(`https://api.resend.com/emails/receiving?${query}`, {
+    headers: { Authorization: `Bearer ${apiKey}` },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`Resend answered ${res.status}`);
+  return receivedListSchema.parse(await res.json());
+}
+
 const rawHeader = (email: ReceivedEmail, name: string): unknown =>
   Object.entries(email.headers ?? {}).find(([key]) => key.toLowerCase() === name)?.[1];
 
