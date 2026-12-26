@@ -221,8 +221,8 @@ once on our consent page. Code: `apps/api/src/operator/`.
   `act`, `act_final`) over a list of `/admin` routes (`catalogue.ts`). It calls each route in-process
   as the maintainer, so validation, roles and the outbox gate are the admin panel's own.
 - **Three levels.** `read` changes nothing. `act` is the day-to-day: edits, and decisions on pitches
-  and plans (choosing a plan can't be undone, but it is the daily decision this exists for).
-  `final` is everything else that can't be undone: an email we wrote leaves, something is deleted or overwritten,
+  and plans. Choosing or declining a plan and dropping a waiting email can't be undone either, but
+  they are the daily decisions this exists for. `final` is the rest of what can't be undone: an email we wrote leaves, something is deleted or overwritten,
   an account closes. It only runs through `act_final`, which needs the maintainer's own words in
   `approval`. The API can't check those words; it records them.
 - **What leaves by email.** Our acceptance and decline templates, unedited, once the maintainer decided
