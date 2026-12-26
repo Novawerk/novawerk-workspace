@@ -36,7 +36,7 @@ export default async function ContributorsPage() {
         <BuildersScene blocks={blocks} people={people} size="hero" />
         <p className="mt-2 text-center text-[13px] text-muted">
           {blocks.length === 0 ? "The ground is ready. " : "There's room for more. "}
-          <Link className={textLink} href="/tasks?status=open">
+          <Link className={textLink} href="/tasks">
             Pick an open task
           </Link>{" "}
           and add the next block.
