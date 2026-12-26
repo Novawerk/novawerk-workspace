@@ -7,7 +7,7 @@
 //   GET  /operator/authorize      the consent page (maintainers, with their novawerk.io session)
 //   POST /operator/authorize      Allow or Cancel
 //   POST /operator/token          code or refresh token → tokens
-//   GET  /operator                the maintainer's connections, and what was done through them
+//   GET  /operator                every maintainer's connections, and what was done through them
 //   POST /operator/connections/:id/revoke
 //
 // Codes only ever go to Claude's own callback address: no other redirect is accepted, so a
@@ -21,11 +21,11 @@ import { getCookie } from "hono/cookie";
 import { html } from "hono/html";
 import { z } from "zod";
 
-import { operatorActions, type Member } from "@nw/db";
+import { members, operatorActions, type Member } from "@nw/db";
 
 import { SESSION_COOKIE, currentAccount } from "../auth.js";
 import { notFoundIfInvalid } from "../http.js";
-import type { ApiEnv, AppDeps } from "../types.js";
+import type { ApiEnv, AppDeps, Logger } from "../types.js";
 import {
   ACCESS_TTL_SECONDS,
   GrantError,
@@ -43,11 +43,11 @@ export const CLIENT_ID = "claude";
 /** Claude's callback, on the web, the desktop and the phone. */
 export const REDIRECT_URIS = ["https://claude.ai/api/mcp/auth_callback", "https://claude.com/api/mcp/auth_callback"];
 
-type Deps = Pick<AppDeps, "db" | "env">;
+type Deps = Pick<AppDeps, "db" | "env" | "notify"> & { logger: Logger };
 
 export const protectedResourceUrl = (apiUrl: string) => `${apiUrl}/.well-known/oauth-protected-resource/operator/mcp`;
 
-export function operatorWellKnownRoutes({ env }: Deps) {
+export function operatorWellKnownRoutes({ env }: Pick<Deps, "env">) {
   const { apiUrl } = env.publicUrls;
   return new Hono<ApiEnv>()
     .get("/oauth-protected-resource/operator/mcp", (c) =>
@@ -104,7 +104,7 @@ const text = (value: unknown) => (typeof value === "string" ? value : undefined)
 const fieldsOf = (source: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(source).flatMap(([key, value]) => (typeof value === "string" ? [[key, value]] : [])));
 
-export function operatorOAuthRoutes({ db, env }: Deps) {
+export function operatorOAuthRoutes({ db, env, notify, logger }: Deps) {
   const { apiUrl, webUrl } = env.publicUrls;
   const resource = operatorResource(apiUrl);
   const account = (c: Context) => currentAccount(db, getCookie(c, SESSION_COOKIE), env.sessionSecret);
@@ -226,7 +226,7 @@ export function operatorOAuthRoutes({ db, env }: Deps) {
         html`<p>You are signed in as <b>${member.displayName}</b>. Claude (${new URL(request.redirectUri).host}) will work in the admin panel as you.</p>
           <ul>
             <li>It can read and change everything there: pitches, tasks, projects, partners, the ledger, members.</li>
-            <li>It can read mail to info@novawerk.io and send email from it. It is told to ask you before anything that can't be undone.</li>
+            <li>It can read mail to info@novawerk.io and send email from it. It sends our fixed answers to pitches when you decide on one, and is told to show you any other email first.</li>
             <li>It can't make anyone a maintainer or change how you sign in.</li>
           </ul>
           <p>Every change is listed at <a href="/operator">${new URL(apiUrl).host}/operator</a>. You can disconnect it there at any time.</p>
@@ -251,6 +251,11 @@ export function operatorOAuthRoutes({ db, env }: Deps) {
         codeChallenge: request.input.code_challenge,
         redirectUri: request.redirectUri,
       });
+      // Someone at an unlocked laptop could press Allow for their own Claude: the team hears of each one.
+      await notify({
+        subject: `Claude was connected to the admin side by ${member.displayName.replace(/[\r\n]+/g, " ")}`,
+        text: `${member.displayName} let Claude run Novawerk's admin side.\n\nWasn't you? Disconnect it: ${apiUrl}/operator\n`,
+      }).catch((err: unknown) => logger.error("[operator] could not announce a connection:", err));
       return request.back({ code });
     })
 
@@ -287,11 +292,11 @@ export function operatorOAuthRoutes({ db, env }: Deps) {
       const member = await account(c);
       if (!member) return signIn(c);
       if (!mayOperate(member)) return notAllowed(c, member);
-      const connections = await listConnections(db, member.id);
+      const connections = await listConnections(db);
       const actions = await db
-        .select()
+        .select({ action: operatorActions, name: members.displayName })
         .from(operatorActions)
-        .where(eq(operatorActions.memberId, member.id))
+        .leftJoin(members, eq(members.id, operatorActions.memberId))
         .orderBy(desc(operatorActions.id))
         .limit(100);
       const when = (d: Date | null) => (d ? `${d.toISOString().slice(0, 16).replace("T", " ")} UTC` : "never");
@@ -301,19 +306,19 @@ export function operatorOAuthRoutes({ db, env }: Deps) {
         html`${connections.length === 0
             ? html`<p>Nothing is connected. In Claude, add a custom connector with the address <code>${resource}</code>.</p>`
             : connections.map(
-                (x) =>
+                ({ connection: x, name }) =>
                   html`<form method="post" action="/operator/connections/${x.id}/revoke">
-                    <p>Connected ${when(x.createdAt)}, last used ${when(x.lastUsedAt)}. <button type="submit">Disconnect</button></p>
+                    <p>${name}: connected ${when(x.createdAt)}, last used ${when(x.lastUsedAt)}. <button type="submit">Disconnect</button></p>
                   </form>`,
               )}
           <h2>What it changed</h2>
           ${actions.length === 0
             ? html`<p>Nothing yet.</p>`
             : html`<div class="scroll"><table>
-                <tr><th>When</th><th>What</th><th>Why</th><th>Your OK</th><th>Result</th></tr>
+                <tr><th>When</th><th>For</th><th>What</th><th>Why</th><th>Their OK</th><th>Result</th></tr>
                 ${actions.map(
-                  (a) =>
-                    html`<tr><td>${when(a.createdAt)}</td><td>${a.path}</td><td>${a.reason}</td><td>${a.approval ?? ""}</td><td>${a.status ?? "unknown"}</td></tr>`,
+                  ({ action: a, name }) =>
+                    html`<tr><td>${when(a.createdAt)}</td><td>${name ?? "someone who left"}</td><td>${a.path}</td><td>${a.reason}</td><td>${a.approval ?? ""}</td><td>${a.status ?? "unknown"}</td></tr>`,
                 )}
               </table></div>`}`,
       );
@@ -323,7 +328,8 @@ export function operatorOAuthRoutes({ db, env }: Deps) {
       if (!ownForm(c)) return c.json({ error: "Not allowed from this origin" }, 403);
       const member = await account(c);
       if (!member) return signIn(c);
-      await endConnection(db, member.id, c.req.valid("param").id);
+      if (!mayOperate(member)) return notAllowed(c, member);
+      await endConnection(db, c.req.valid("param").id);
       return c.redirect("/operator", 303);
     });
 }

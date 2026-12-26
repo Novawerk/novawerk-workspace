@@ -774,6 +774,8 @@ export const outbox = pgTable(
     relatedId: text("related_id"),
     /** The Message-ID this email answers, so it lands in the same conversation. */
     inReplyTo: text("in_reply_to"),
+    /** Which of our fixed templates this is, word for word (`pitch_accepted`, `pitch_declined`). Editing clears it. */
+    template: text("template"),
     status: outboxStatus("status").notNull().default("pending"),
     approvedBy: text("approved_by").references(() => members.id, { onDelete: "set null" }),
     approvedAt: timestamp("approved_at", { withTimezone: true }),

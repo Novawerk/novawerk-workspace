@@ -51,10 +51,11 @@ async function getSubmission(db: Database, id: string) {
 }
 
 /** Queue one of our pitch emails as pending, from the member who acted. */
-async function queuePitchEmail(db: Database, to: string, submissionId: string, memberId: string, email: DraftedEmail) {
+async function queuePitchEmail(db: Database, to: string, submissionId: string, memberId: string, email: DraftedEmail, template: "pitch_accepted" | "pitch_declined") {
   await queueEmail(db, {
     to,
     ...email,
+    template,
     draftedBy: `admin:${memberId}`,
     relatedTable: "project_submissions",
     relatedId: submissionId,
@@ -138,6 +139,7 @@ export function inboxRoutes({ db, adminChat, files }: AdminDeps) {
                 id,
                 member,
                 acceptedEmail(accepted.submission, { addedAsMember: accepted.addedAsMember }),
+                "pitch_accepted",
               );
             });
             const emailQueued = email && result.firstAcceptance;
@@ -169,7 +171,7 @@ export function inboxRoutes({ db, adminChat, files }: AdminDeps) {
             .where(eq(projectSubmissions.id, id))
             .returning(submissionWithProject);
           const emailQueued = email && before.status !== "declined";
-          if (emailQueued) await queuePitchEmail(db, before.email, id, c.get("member").id, declinedEmail(before));
+          if (emailQueued) await queuePitchEmail(db, before.email, id, c.get("member").id, declinedEmail(before), "pitch_declined");
           return c.json({ submission: submission!, emailQueued }, 200);
         },
       )

@@ -685,6 +685,7 @@ const sampleSource: AdminDataSource = {
       relatedTable: input.relatedTable ?? null,
       relatedId: input.relatedId ?? null,
       inReplyTo: input.inReplyTo ?? null,
+      template: null,
       status: "pending",
       approvedBy: null,
       approvedAt: null,

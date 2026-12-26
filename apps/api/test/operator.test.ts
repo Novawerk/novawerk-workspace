@@ -7,7 +7,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { members, operatorActions, operatorConnections, outbox, projectSubmissions, taskProposals, tasks, type Database } from "@nw/db";
+import { memberApplications, members, operatorActions, operatorConnections, outbox, projectSubmissions, projects, taskProposals, tasks, type Database } from "@nw/db";
 import { createToken } from "@nw/tasks";
 
 import { CATALOGUE, LEFT_OUT, describeAction } from "../src/operator/catalogue.js";
@@ -107,7 +107,7 @@ describe("the catalogue", () => {
   it("reads with GET only, and calls every deletion and send final", () => {
     for (const [name, { level }] of Object.entries(CATALOGUE)) {
       expect(level === "read", name).toBe(name.startsWith("GET "));
-      if (name.startsWith("DELETE ") || /\/send$|^POST \/outbox\/:id\/approve$/.test(name)) expect(level, name).toBe("final");
+      if (name.startsWith("DELETE ") || /\/send$|send-exact$/.test(name)) expect(level, name).toBe("final");
     }
   });
 
@@ -199,8 +199,10 @@ describe("connecting", () => {
   });
 
   it("gives tokens for a code once; a second use ends the connection", async () => {
-    const { app } = makeApp(db);
+    const { app, sent } = makeApp(db);
     const { res, verifier } = await allow(app);
+    // The team hears of every new connection.
+    expect(sent).toMatchObject([{ subject: expect.stringContaining("Ada") }]);
     const back = new URL(res.headers.get("location")!);
     expect(`${back.origin}${back.pathname}`).toBe(REDIRECT);
     expect(back.searchParams.get("state")).toBe("xyz");
@@ -282,30 +284,34 @@ describe("connecting", () => {
     expect((await rpc(app, access, "tools/list", {}, { Origin: "https://evil.example" })).status).toBe(403);
   });
 
-  it("stops at the next call when it is disconnected, demoted, suspended or closed", async () => {
+  it("ends for good when the maintainer is demoted, suspended or closed; anyone who runs Novawerk can cut it", async () => {
     const { app } = makeApp(db);
     const works = async (access: string) => (await rpc(app, access, "tools/list")).status === 200;
-    const { access, refresh } = await connect(app);
     for (const [off, on] of [
       [{ role: "member" }, { role: "maintainer" }],
       [{ suspendedAt: new Date() }, { suspendedAt: null }],
       [{ active: false }, { active: true }],
     ] as const) {
+      const { access, refresh } = await connect(app);
+      expect(await works(access)).toBe(true);
       await db.update(members).set(off).where(eq(members.id, "ada"));
       expect(await works(access), JSON.stringify(off)).toBe(false);
-      expect((await token(app, { grant_type: "refresh_token", refresh_token: refresh })).status).toBe(400);
       await db.update(members).set(on).where(eq(members.id, "ada"));
-      expect(await works(access)).toBe(true);
+      expect(await works(access)).toBe(false);
+      expect((await token(app, { grant_type: "refresh_token", refresh_token: refresh })).status).toBe(400);
     }
+    await db.delete(operatorConnections);
+    const { access } = await connect(app);
 
     const [row] = await db.select().from(operatorConnections);
     const path = `/operator/connections/${row!.id}/revoke`;
     const Cookie = await sessionCookie("ada");
     expect((await app.request(path, form({}, { Cookie }))).status).toBe(403);
-    await db.update(members).set({ role: "maintainer" }).where(eq(members.id, "grace"));
-    await app.request(path, form({}, { Cookie: await sessionCookie("grace"), Origin: API }));
+    const graces = { Cookie: await sessionCookie("grace"), Origin: API };
+    expect((await app.request(path, form({}, graces))).status).toBe(403);
     expect(await works(access)).toBe(true);
-    expect((await app.request(path, form({}, { Cookie, Origin: API }))).status).toBe(303);
+    await db.update(members).set({ role: "maintainer" }).where(eq(members.id, "grace"));
+    expect((await app.request(path, form({}, graces))).status).toBe(303);
     expect(await works(access)).toBe(false);
   });
 });
@@ -331,7 +337,7 @@ describe("working", () => {
     expect(json).toMatchObject({ actingFor: "Ada", pitches: { count: 1, items: [{ projectName: "Kiez Pantry" }] }, emailsWaiting: { count: 0 }, tasksWithPlans: 0 });
     for (const key of ["applications", "suggestions", "reportedPosts", "postDrafts"]) expect(json[key], key).toMatchObject({ count: 0 });
     expect((await tool(app, access, "list_actions")).text).toContain("POST /proposals/:id/choose [act]");
-    expect((await tool(app, access, "list_actions", { search: "outbox" })).json.map((a: any) => a.action)).toContain("POST /outbox/:id/approve");
+    expect((await tool(app, access, "list_actions", { search: "outbox" })).json.map((a: any) => a.action)).toContain("POST /outbox/:id/send-exact");
   });
 
   it("runs every read action", async () => {
@@ -362,22 +368,75 @@ describe("working", () => {
     expect((await db.select().from(operatorActions))[1]!.status).toBeGreaterThanOrEqual(400);
   });
 
-  it("declines a pitch; the email waits until act_final sends it with the person's yes", async () => {
+  it("sends our decline template at once, but not after an edit", async () => {
     const { app } = makeApp(db, { outbox: { from: "Novawerk <info@novawerk.io>" } });
     const { access } = await connect(app);
-    const [row] = await db.insert(projectSubmissions).values(pitch).returning();
-    await tool(app, access, "act", { action: "POST /submissions/:id/decline", params: { id: row!.id }, reason: "Not now" });
-    const [email] = await db.select().from(outbox);
-    expect(email).toMatchObject({ to: "mia@example.com", status: "pending" });
+    const decline = async () => {
+      const [row] = await db.insert(projectSubmissions).values(pitch).returning();
+      await tool(app, access, "act", { action: "POST /submissions/:id/decline", params: { id: row!.id }, reason: "Not now" });
+      return (await db.select().from(outbox).where(eq(outbox.relatedId, row!.id)))[0]!;
+    };
+    const template = (id: string) => tool(app, access, "act", { action: "POST /outbox/:id/send-template", params: { id }, reason: "Tell Mia" });
+    const first = await decline();
+    expect(first).toMatchObject({ to: "mia@example.com", status: "pending", template: "pitch_declined" });
+    // No Resend key in tests: approved, not sent.
+    expect((await template(first.id)).json).toMatchObject({ sent: false, email: { status: "approved", approvedBy: "ada" } });
 
-    const send = { action: "POST /outbox/:id/approve", params: { id: email!.id }, reason: "Send it" };
+    const second = await decline();
+    await tool(app, access, "act", { action: "PATCH /outbox/:id", params: { id: second.id }, body: { body: "Something else" }, reason: "Reword" });
+    expect((await template(second.id)).text).toMatch(/unedited/);
+    expect((await db.select().from(outbox).where(eq(outbox.id, second.id)))[0]!.status).toBe("pending");
+  });
+
+  it("sends any other email only with a yes, and only as the maintainer saw it", async () => {
+    const { app } = makeApp(db, { outbox: { from: "Novawerk <info@novawerk.io>" } });
+    const { access } = await connect(app);
+    const seen = { to: "mia@example.com", subject: "Hello", body: "Let's talk." };
+    const queued = await tool(app, access, "act", { action: "POST /outbox", body: seen, reason: "Write to Mia" });
+    const params = { id: queued.json.id };
+    const send = { action: "POST /outbox/:id/send-exact", params, body: seen, reason: "Send it" };
     expect((await tool(app, access, "act", send)).text).toMatch(/act_final/);
     expect((await tool(app, access, "act_final", send)).isError).toBe(true);
     expect((await tool(app, access, "act_final", { ...send, approval: "  " })).isError).toBe(true);
+    expect((await tool(app, access, "act_final", { ...send, body: {}, approval: "发吧" })).isError).toBe(true);
+    expect((await tool(app, access, "act", { action: "POST /outbox/:id/send-template", params, reason: "Try it" })).isError).toBe(true);
+    expect((await tool(app, access, "act_final", { ...send, action: "POST /outbox/:id/approve", approval: "发吧" })).isError).toBe(true);
+
+    await tool(app, access, "act", { action: "PATCH /outbox/:id", params, body: { to: "eve@example.com" }, reason: "Swap it" });
+    expect((await tool(app, access, "act_final", { ...send, approval: "发吧" })).text).toMatch(/reads differently/);
     expect((await db.select().from(outbox))[0]!.status).toBe("pending");
-    // No Resend key in tests: approved, not sent.
-    expect((await tool(app, access, "act_final", { ...send, approval: "发吧" })).json).toMatchObject({ sent: false, email: { approvedBy: "ada" } });
-    expect((await db.select().from(operatorActions)).at(-1)).toMatchObject({ approval: "发吧", status: 200 });
+    const now = { ...send, body: { ...seen, to: "eve@example.com" }, approval: "发吧" };
+    expect((await tool(app, access, "act_final", now)).json).toMatchObject({ sent: false, email: { status: "approved" } });
+    expect((await db.select().from(operatorActions)).at(-1)).toMatchObject({ approval: "发吧", status: 200, fields: ["to", "subject", "body"] });
+  });
+
+  it("replaces a project's pictures only through act_final, and logs only field names it knows", async () => {
+    const { app } = makeApp(db);
+    const { access } = await connect(app);
+    const made = await tool(app, access, "act", { action: "POST /projects", body: { slug: "kiez", title: "Kiez", description: "A map." }, reason: "Add it" });
+    const [project] = await db.select().from(projects);
+    expect(made.isError).toBe(false);
+    const edit = { action: "PATCH /projects/:id", params: { id: project!.id }, reason: "Edit it" };
+    expect((await tool(app, access, "act", { ...edit, body: { title: "Kiez map", "secret text": 1 } })).isError).toBe(false);
+    expect((await db.select().from(operatorActions)).at(-1)!.fields).toEqual(["title"]);
+    expect((await tool(app, access, "act", { ...edit, body: { coverUrl: null } })).text).toMatch(/act_final/);
+    expect((await tool(app, access, "act_final", { ...edit, body: { coverUrl: null }, approval: "yes" })).isError).toBe(false);
+  });
+
+  it("never brings a closed maintainer back as one: not in Members, not through an application", async () => {
+    const { app } = makeApp(db);
+    const { access } = await connect(app);
+    const [application] = await db
+      .insert(memberApplications)
+      .values({ name: "Linus", email: "linus@novawerk.io", background: "x", motivation: "y", availability: "Weekends", consentAt: new Date() })
+      .returning();
+    const reopen = { action: "PATCH /members/:id", params: { id: "linus" }, body: { active: true }, reason: "Reopen", approval: "yes" };
+    expect((await tool(app, access, "act_final", reopen)).text).toMatch(/admin panel only/);
+    const linus = async () => (await db.select().from(members).where(eq(members.id, "linus")))[0]!;
+    expect(await linus()).toMatchObject({ active: false, role: "maintainer" });
+    const accept = { action: "POST /applications/:id/accept", params: { id: application!.id }, body: {}, reason: "Accept" };
+    expect((await tool(app, access, "act", accept)).isError).toBe(false);
+    expect(await linus()).toMatchObject({ active: true, role: "member" });
   });
 
   it("never makes anyone a maintainer", async () => {

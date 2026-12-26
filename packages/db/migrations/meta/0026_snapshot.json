@@ -1,5 +1,5 @@
 {
-  "id": "81fef8e9-c251-41a0-a742-ed4d9c0962f2",
+  "id": "77e2a19b-6b8d-465b-9d9f-3b728bb37f4e",
   "prevId": "415008ea-663f-495d-bac8-a03f7aaf04fd",
   "version": "7",
   "dialect": "postgresql",
@@ -2389,6 +2389,12 @@
         },
         "in_reply_to": {
           "name": "in_reply_to",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "template": {
+          "name": "template",
           "type": "text",
           "primaryKey": false,
           "notNull": false

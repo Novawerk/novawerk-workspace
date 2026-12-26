@@ -18,10 +18,12 @@
 export {
   approveEmail,
   emailsAbout,
+  matchesExpected,
   OutboxError,
   queueEmail,
   rejectEmail,
   sendApproved,
+  type ExpectedEmail,
   type OutboxEmail,
   type OutboxErrorCode,
   type QueueEmailInput,

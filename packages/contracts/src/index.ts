@@ -589,6 +589,9 @@ export const outboxDraftInput = z
   });
 export type OutboxDraftInput = z.infer<typeof outboxDraftInput>;
 
+/** POST /admin/outbox/:id/send-exact — the email as the maintainer saw it. Refused if it reads differently now. */
+export const outboxExactInput = z.object({ to: z.string().max(320), subject: z.string().max(1000), body: z.string().max(20_000) });
+
 /** PATCH /admin/outbox/:id — edit a pending email before someone approves it. */
 export const outboxUpdateInput = z
   .object({ to: outboxTo.optional(), subject: outboxSubject.optional(), body: outboxBody.optional() })

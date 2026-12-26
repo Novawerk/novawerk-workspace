@@ -10,7 +10,7 @@
 
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
-import { and, desc, eq, isNull, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, lt, or } from "drizzle-orm";
 import { SignJWT, jwtVerify } from "jose";
 
 import { isMaintainer, members, operatorConnections, type Database, type Member, type OperatorConnection } from "@nw/db";
@@ -142,6 +142,7 @@ export async function refreshConnection(
 
   const idleSince = new Date(now.getTime() - IDLE_DAYS * 24 * 3_600_000);
   const before = await load(db, id);
+  if (before && !mayOperate(before.member)) await revoke(db, id, now);
   if (!before || before.connection.revokedAt || !before.connection.refreshedAt || !mayOperate(before.member)) {
     throw new GrantError("This connection was ended");
   }
@@ -187,7 +188,12 @@ export async function authenticateOperator(
     return null;
   }
   const row = id ? await load(db, id) : undefined;
-  if (!row || row.connection.revokedAt || !mayOperate(row.member)) return null;
+  if (!row || row.connection.revokedAt) return null;
+  // Demoted, suspended or closed: it ends for good, and doesn't wake up if the role comes back.
+  if (!mayOperate(row.member)) {
+    await revoke(db, row.connection.id, now);
+    return null;
+  }
   await db
     .update(operatorConnections)
     .set({ lastUsedAt: now })
@@ -200,25 +206,17 @@ export async function authenticateOperator(
   return row;
 }
 
-/** A maintainer's live connections, newest first. */
-export async function listConnections(db: Database, memberId: string): Promise<OperatorConnection[]> {
+/** Every live connection, newest first, with whose it is. Maintainers see each other's. */
+export async function listConnections(db: Database) {
   return db
-    .select()
+    .select({ connection: operatorConnections, name: members.displayName })
     .from(operatorConnections)
-    .where(
-      and(
-        eq(operatorConnections.memberId, memberId),
-        isNull(operatorConnections.revokedAt),
-        sql`${operatorConnections.codeUsedAt} is not null`,
-      ),
-    )
+    .innerJoin(members, eq(members.id, operatorConnections.memberId))
+    .where(and(isNull(operatorConnections.revokedAt), isNotNull(operatorConnections.codeUsedAt)))
     .orderBy(desc(operatorConnections.createdAt));
 }
 
-/** End one of your own connections. */
-export async function endConnection(db: Database, memberId: string, id: string, now = new Date()): Promise<void> {
-  await db
-    .update(operatorConnections)
-    .set({ revokedAt: now })
-    .where(and(eq(operatorConnections.id, id), eq(operatorConnections.memberId, memberId), isNull(operatorConnections.revokedAt)));
+/** End a connection. Any maintainer may end any of them. */
+export async function endConnection(db: Database, id: string, now = new Date()): Promise<void> {
+  await revoke(db, id, now);
 }

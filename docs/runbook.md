@@ -48,8 +48,9 @@ For maintainers (NB-ADR-0015; how it works: `architecture.md`, "Claude as an ope
 1. In Claude: Settings → Connectors → Add custom connector. Name `Novawerk`, address
    `https://api.novawerk.io/operator/mcp`. Connect, sign in to novawerk.io if asked, press Allow.
 2. In the connector's tool settings, let `overview`, `list_actions`, `read` and `act` run, and keep
-   `act_final` (sends email, deletes) on "ask every time" if you want a second check.
-3. What it changed, and Disconnect: <https://api.novawerk.io/operator>.
+   `act_final` (emails Claude wrote, deletions) on "ask every time" if you want a second check.
+3. What it changed, and Disconnect: <https://api.novawerk.io/operator>. Maintainers see and can end each
+   other's connections. Signing out of novawerk.io does not disconnect Claude.
 
 Something looks wrong? Disconnect first: it stops at the next call. Then read the log there.
 

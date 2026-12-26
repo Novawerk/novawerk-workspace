@@ -77,11 +77,14 @@ text, account ids or addresses into this repo, an issue or a pull request.
   a code, so no other app can be connected. OAuth 2.1 with PKCE; the code works once for 5 minutes, access
   tokens last an hour and are only valid at `/operator/mcp`, refresh tokens rotate and a reused one
   ends the connection; 90 idle days end it too. No token is stored. Each call re-reads the
-  connection and the account, so disconnecting, losing the maintainer role or a suspension stops it
-  at once. It can't change who is a maintainer. Changes are logged before they run and capped per
-  hour. **What is left:** Claude reads text strangers wrote (pitches, mail), and the server can't
-  tell a real yes from an invented one. That is why sending and deleting are a separate tool, which
-  Claude can be set to always ask about. Tested in `apps/api/test/operator.test.ts`.
+  connection and the account: disconnecting stops it at once, and losing the maintainer role, a
+  suspension or closing the account ends it for good. Signing out of novawerk.io does **not** end it;
+  disconnect at `/operator`. It can't make anyone a maintainer or reopen an account. Changes are
+  logged before they run and capped per hour and server instance. **What is left:** Claude reads text
+  strangers wrote (pitches, mail), and the server can't tell a real yes from an invented one. That
+  is why sending and deleting are a separate tool, which Claude can be set to always ask about, and
+  why an email goes out only with its full text in that call. Tested in
+  `apps/api/test/operator.test.ts`.
 - **The README workflow runs no outside code.** `contributors.yml` runs on a schedule, a manual
   run or a repository_dispatch, checks out `main`, reads our public API and commits only
   `README.md`. It is the only workflow with `contents: write`; nothing here uses

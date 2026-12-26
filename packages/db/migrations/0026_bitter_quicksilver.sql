@@ -28,6 +28,7 @@ CREATE TABLE "operator_connections" (
 );
 --> statement-breakpoint
 ALTER TABLE "outbox" ADD COLUMN "in_reply_to" text;--> statement-breakpoint
+ALTER TABLE "outbox" ADD COLUMN "template" text;--> statement-breakpoint
 ALTER TABLE "operator_actions" ADD CONSTRAINT "operator_actions_connection_id_operator_connections_id_fk" FOREIGN KEY ("connection_id") REFERENCES "public"."operator_connections"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "operator_actions" ADD CONSTRAINT "operator_actions_member_id_members_id_fk" FOREIGN KEY ("member_id") REFERENCES "public"."members"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "operator_connections" ADD CONSTRAINT "operator_connections_member_id_members_id_fk" FOREIGN KEY ("member_id") REFERENCES "public"."members"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint

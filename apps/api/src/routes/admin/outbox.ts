@@ -6,6 +6,8 @@
 //   PATCH /outbox/:id          edit to / subject / body while pending
 //   POST  /outbox/:id/approve  approveEmail() then sendApproved(). An `approved` row that was
 //                              never sent (no Resend key at the time) is sent by the same call.
+//   POST  /outbox/:id/send-exact     the same, only if to, subject and body still match
+//   POST  /outbox/:id/send-template  the same, only for our unedited pitch templates
 //   POST  /outbox/:id/reject   rejectEmail(); it can never be sent
 //
 // The gate itself lives in @nw/email. This router never sends anything sendApproved() refuses.
@@ -15,9 +17,9 @@ import { and, desc, eq } from "drizzle-orm";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 
-import { OUTBOX_RELATED_TABLES, OUTBOX_STATUSES, outboxDraftInput, outboxUpdateInput } from "@nw/contracts";
+import { OUTBOX_RELATED_TABLES, OUTBOX_STATUSES, outboxDraftInput, outboxExactInput, outboxUpdateInput } from "@nw/contracts";
 import { outbox, partners, type Database, type OutboxEmail } from "@nw/db";
-import { OutboxError, approveEmail, queueEmail, rejectEmail, sendApproved } from "@nw/email";
+import { OutboxError, approveEmail, matchesExpected, queueEmail, rejectEmail, sendApproved, type ExpectedEmail } from "@nw/email";
 
 import { notFound, notFoundIfInvalid, rejectInvalid, validationFailed } from "../../http.js";
 import type { ApiEnv } from "../../types.js";
@@ -28,6 +30,11 @@ const outboxFilter = z.object({
   relatedTable: z.enum(OUTBOX_RELATED_TABLES).optional(),
   relatedId: z.string().min(1).max(100).optional(),
 });
+
+const CHANGED = {
+  exact: "This email reads differently now. Show the maintainer the current text and ask again.",
+  template: "Only our unedited acceptance and decline emails go out this way. Use send-exact.",
+};
 
 /** OutboxError → HTTP. */
 function refused(c: Context<ApiEnv>, err: unknown) {
@@ -67,6 +74,53 @@ async function touchPartner(db: Database, row: OutboxEmail, at: Date) {
 }
 
 export function outboxRoutes({ db, outbox: sender }: AdminDeps) {
+  /** Approve, then send. `expect`: only if the email is still the one the maintainer meant. */
+  const approveAndSend = async (c: Context<ApiEnv>, id: string, expect?: ExpectedEmail) => {
+    const current = await getRow(db, id);
+    if (!current) return c.json(notFound, 404);
+
+    if (current.status === "approved" && current.sentAt) {
+      return c.json(
+        { error: "A send of this email was interrupted. Check Resend before retrying (docs/runbook.md)." },
+        409,
+      );
+    }
+
+    if (expect && !matchesExpected(current, expect)) return c.json({ error: CHANGED[expect === "template" ? "template" : "exact"] }, 409);
+
+    let approved: OutboxEmail;
+    try {
+      // Approved earlier but never sent (no key then): keep that approval and just send.
+      approved =
+        current.status === "approved" && !current.sentAt ? current : await approveEmail(db, id, c.get("member").id, expect);
+    } catch (err) {
+      return refused(c, err);
+    }
+
+    if (!sender?.resendApiKey) {
+      return c.json(
+        {
+          email: approved,
+          sent: false as const,
+          note: "Approved, not sent: the API has no RESEND_API_KEY. Press Send once the key is set.",
+        },
+        200,
+      );
+    }
+
+    try {
+      const result = await sendApproved(db, id, { resendApiKey: sender.resendApiKey, from: sender.from });
+      const email = (await getRow(db, id))!;
+      if (result.status === "sent") {
+        await touchPartner(db, email, result.sentAt);
+        return c.json({ email, sent: true as const }, 200);
+      }
+      return c.json({ email, sent: false as const, note: `Resend refused it: ${result.error}` }, 200);
+    } catch (err) {
+      return refused(c, err);
+    }
+  };
+
   return new Hono<ApiEnv>()
     .get("/", zValidator("query", outboxFilter, rejectInvalid), async (c) => {
       const { status, relatedTable, relatedId } = c.req.valid("query");
@@ -107,7 +161,7 @@ export function outboxRoutes({ db, outbox: sender }: AdminDeps) {
         const { id } = c.req.valid("param");
         const [row] = await db
           .update(outbox)
-          .set(c.req.valid("json"))
+          .set({ ...c.req.valid("json"), template: null })
           .where(and(eq(outbox.id, id), eq(outbox.status, "pending")))
           .returning();
         if (row) return c.json(row, 200);
@@ -117,50 +171,18 @@ export function outboxRoutes({ db, outbox: sender }: AdminDeps) {
       },
     )
 
-    .post("/:id/approve", zValidator("param", uuidParam, notFoundIfInvalid), async (c) => {
-      const { id } = c.req.valid("param");
-      const current = await getRow(db, id);
-      if (!current) return c.json(notFound, 404);
+    .post("/:id/approve", zValidator("param", uuidParam, notFoundIfInvalid), async (c) => approveAndSend(c, c.req.valid("param").id))
 
-      if (current.status === "approved" && current.sentAt) {
-        return c.json(
-          { error: "A send of this email was interrupted. Check Resend before retrying (docs/runbook.md)." },
-          409,
-        );
-      }
-
-      let approved: OutboxEmail;
-      try {
-        // Approved earlier but never sent (no key then): keep that approval and just send.
-        approved =
-          current.status === "approved" && !current.sentAt ? current : await approveEmail(db, id, c.get("member").id);
-      } catch (err) {
-        return refused(c, err);
-      }
-
-      if (!sender?.resendApiKey) {
-        return c.json(
-          {
-            email: approved,
-            sent: false as const,
-            note: "Approved, not sent: the API has no RESEND_API_KEY. Press Send once the key is set.",
-          },
-          200,
-        );
-      }
-
-      try {
-        const result = await sendApproved(db, id, { resendApiKey: sender.resendApiKey, from: sender.from });
-        const email = (await getRow(db, id))!;
-        if (result.status === "sent") {
-          await touchPartner(db, email, result.sentAt);
-          return c.json({ email, sent: true as const }, 200);
-        }
-        return c.json({ email, sent: false as const, note: `Resend refused it: ${result.error}` }, 200);
-      } catch (err) {
-        return refused(c, err);
-      }
-    })
+    // For Claude as an operator (NB-ADR-0015): the same, tied to what the maintainer agreed to.
+    .post(
+      "/:id/send-exact",
+      zValidator("param", uuidParam, notFoundIfInvalid),
+      zValidator("json", outboxExactInput, rejectInvalid),
+      async (c) => approveAndSend(c, c.req.valid("param").id, c.req.valid("json")),
+    )
+    .post("/:id/send-template", zValidator("param", uuidParam, notFoundIfInvalid), async (c) =>
+      approveAndSend(c, c.req.valid("param").id, "template"),
+    )
 
     .post("/:id/reject", zValidator("param", uuidParam, notFoundIfInvalid), async (c) => {
       try {

@@ -69,8 +69,9 @@ accounts, DNS, secrets), `runbook.md` (operations, restore), `security.md`, `ana
 - **Outbound email is gated.** Anything sent to someone outside Novawerk goes into `outbox`
   and waits for a maintainer's approval:
   - agents only call `queueEmail()`; agent workflows never get `RESEND_API_KEY` (a test enforces it);
-  - the API's approve route calls `approveEmail()` then `sendApproved()`; Claude as an operator may
-    call it only through `act_final`, with the maintainer's own words in `approval` (NB-ADR-0015);
+  - the API's approve route calls `approveEmail()` then `sendApproved()`. Claude as an operator
+    (NB-ADR-0015) sends our unedited pitch templates once the maintainer decided on the pitch
+    (`send-template`), and any other email only as the maintainer saw it (`send-exact`);
   - `notifyTeam()` may only email a novawerk.io inbox and needs no approval;
   - `sendSignInCode()` sends a fixed template with a sign-in code to the address signing in or
     signing up (NB-ADR-0014);

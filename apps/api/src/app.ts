@@ -131,7 +131,7 @@ export function createApp(deps: AppDeps) {
     .route("/admin", admin)
     // Claude as an operator (NB-ADR-0015): the consent page and tokens, then the MCP server.
     .route("/.well-known", operatorWellKnownRoutes(deps))
-    .route("/operator", operatorOAuthRoutes(deps))
+    .route("/operator", operatorOAuthRoutes({ ...deps, logger }))
     .route("/operator/mcp", operatorMcpRoutes({ ...deps, logger }, callAdmin))
     .route("/cron", cronRoutes({ ...deps, logger }))
     .route("/exports", postExportRoutes(deps))
