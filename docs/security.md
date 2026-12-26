@@ -73,6 +73,20 @@ text, account ids or addresses into this repo, an issue or a pull request.
   a 401, never anonymous. Agents' proposals stay drafts until confirmed in the browser, and
   everything they write is marked "via agent". Tested in `packages/tasks/src/tokens.test.ts` and
   `apps/api/test/agents-access.test.ts`.
+- **The operator connection is one key for one app.** Only Claude's own callback address can receive
+  a code, so no other app can be connected. OAuth 2.1 with PKCE; the code works once for 5 minutes, access
+  tokens last an hour and are only valid at `/operator/mcp`, refresh tokens rotate and a reused one
+  ends the connection; 90 idle days end it too. No token is stored. Each call re-reads the
+  connection and the account: disconnecting stops it at once, and losing the maintainer role, a
+  suspension or closing the account ends it for good. Signing out of novawerk.io does **not** end it;
+  disconnect at `/operator`. It can't make anyone a maintainer, lift a suspension or
+  reopen a closed account, except by accepting an application, which needs a yes and gives back a plain
+  member. Changes are
+  logged before they run and capped per hour and server instance. **What is left:** Claude reads text
+  strangers wrote (pitches, mail), and the server can't tell a real yes from an invented one. That
+  is why sending and deleting are a separate tool, which Claude can be set to always ask about, and
+  why an email goes out only with its full text in that call. Tested in
+  `apps/api/test/operator.test.ts`.
 - **The README workflow runs no outside code.** `contributors.yml` runs on a schedule, a manual
   run or a repository_dispatch, checks out `main`, reads our public API and commits only
   `README.md`. It is the only workflow with `contents: write`; nothing here uses

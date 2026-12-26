@@ -50,10 +50,25 @@ export interface QueueEmailInput {
   /** What it is about, e.g. `project_submissions` + the row id. */
   relatedTable?: string;
   relatedId?: string;
+  /** The Message-ID of the email this answers: it then lands in the same conversation. */
+  inReplyTo?: string;
+  /** Set only for one of our fixed templates, unedited. */
+  template?: "pitch_accepted" | "pitch_declined";
 }
+
+/** A Message-ID as mail headers carry it. Nothing else may reach a header. */
+const MESSAGE_ID = /^<[^\s<>]+>$/;
 
 // One plain address, no display name, no lists. Deliberately strict.
 const SINGLE_ADDRESS = /^[^\s@<>()[\]",;:]+@[^\s@<>()[\]",;:]+\.[^\s@<>()[\]",;:]+$/;
+
+/** The exact email someone said yes to, or "one of our templates, unedited". */
+export type ExpectedEmail = "template" | Pick<OutboxEmail, "to" | "subject" | "body">;
+
+export const matchesExpected = (row: OutboxEmail, expect: ExpectedEmail): boolean =>
+  expect === "template"
+    ? row.template !== null
+    : row.to === expect.to && row.subject === expect.subject && row.body === expect.body;
 
 /** Queue an email for a member to approve. Returns the outbox id. Never sends anything. */
 export async function queueEmail(db: Database, input: QueueEmailInput): Promise<string> {
@@ -68,6 +83,9 @@ export async function queueEmail(db: Database, input: QueueEmailInput): Promise<
   }
   if (!input.body.trim()) throw new OutboxError("invalid", "queueEmail(): body is empty.");
   if (!draftedBy) throw new OutboxError("invalid", "queueEmail(): draftedBy is required.");
+  if (input.inReplyTo !== undefined && !MESSAGE_ID.test(input.inReplyTo)) {
+    throw new OutboxError("invalid", "queueEmail(): inReplyTo must be a Message-ID.");
+  }
 
   const [row] = await db
     .insert(outbox)
@@ -78,6 +96,8 @@ export async function queueEmail(db: Database, input: QueueEmailInput): Promise<
       draftedBy,
       relatedTable: input.relatedTable ?? null,
       relatedId: input.relatedId ?? null,
+      inReplyTo: input.inReplyTo ?? null,
+      template: input.template ?? null,
       status: "pending",
     })
     .returning({ id: outbox.id });
@@ -96,8 +116,16 @@ export async function emailsAbout(db: Database, relatedTable: string, relatedId:
 /**
  * A maintainer approves a queued (or previously failed) email. The member must exist and be
  * active. Authorisation — who may approve — is the caller's job (the API checks the session).
+ *
+ * `expect`: approve only if the email still reads exactly like this, or is still one of our
+ * unedited templates. Checked in the same statement, so an edit can't slip in between.
  */
-export async function approveEmail(db: Database, outboxId: string, memberId: string): Promise<OutboxEmail> {
+export async function approveEmail(
+  db: Database,
+  outboxId: string,
+  memberId: string,
+  expect?: ExpectedEmail,
+): Promise<OutboxEmail> {
   const [member] = await db.select({ active: members.active }).from(members).where(eq(members.id, memberId)).limit(1);
   if (!member?.active) {
     throw new OutboxError("member_inactive", `approveEmail(): "${memberId}" is not an active member.`);
@@ -105,7 +133,17 @@ export async function approveEmail(db: Database, outboxId: string, memberId: str
   const [row] = await db
     .update(outbox)
     .set({ status: "approved", approvedBy: memberId, approvedAt: new Date(), error: null })
-    .where(and(eq(outbox.id, outboxId), inArray(outbox.status, ["pending", "failed"]), isNull(outbox.sentAt)))
+    .where(
+      and(
+        eq(outbox.id, outboxId),
+        inArray(outbox.status, ["pending", "failed"]),
+        isNull(outbox.sentAt),
+        ...(expect === "template" ? [isNotNull(outbox.template)] : []),
+        ...(expect && expect !== "template"
+          ? [eq(outbox.to, expect.to), eq(outbox.subject, expect.subject), eq(outbox.body, expect.body)]
+          : []),
+      ),
+    )
     .returning();
   if (!row) throw await refusal(db, outboxId, "approveEmail(): only a pending or failed email can be approved.");
   return row;
@@ -176,7 +214,13 @@ export async function sendApproved(db: Database, outboxId: string, opts: SendOpt
   try {
     const resend = new Resend(opts.resendApiKey);
     const { data, error } = await resend.emails.send(
-      { from: opts.from, to: claimed.to, subject: claimed.subject, text: claimed.body },
+      {
+        from: opts.from,
+        to: claimed.to,
+        subject: claimed.subject,
+        text: claimed.body,
+        ...(claimed.inReplyTo ? { headers: { "In-Reply-To": claimed.inReplyTo, References: claimed.inReplyTo } } : {}),
+      },
       // One key per approval: a retry inside this call is deduplicated by Resend, while a
       // member's re-approval after a failure gets a fresh key and really retries.
       { idempotencyKey: `outbox-${claimed.id}-${claimed.approvedAt!.getTime()}` },

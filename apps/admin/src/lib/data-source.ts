@@ -684,6 +684,8 @@ const sampleSource: AdminDataSource = {
       draftedBy: `admin:${SAMPLE_ME.id}`,
       relatedTable: input.relatedTable ?? null,
       relatedId: input.relatedId ?? null,
+      inReplyTo: input.inReplyTo ?? null,
+      template: null,
       status: "pending",
       approvedBy: null,
       approvedAt: null,

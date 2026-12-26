@@ -8,7 +8,7 @@ import { asc, desc, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 
 import { memberCreateInput, memberUpdateInput } from "@nw/contracts";
-import { isMaintainer, members } from "@nw/db";
+import { endOperatorConnections, isMaintainer, members } from "@nw/db";
 import { TaskRuleError, claimMemberId } from "@nw/tasks";
 
 import { linkInitiatorProjects } from "../../admin/accept.js";
@@ -87,7 +87,11 @@ export function memberRoutes({ db, env, logger }: AdminDeps) {
             }
           }
           const [before] = await db.select().from(members).where(eq(members.id, id)).limit(1);
-          const [row] = await db.update(members).set(patch).where(eq(members.id, id)).returning();
+          const row = await db.transaction(async (tx) => {
+            const [after] = await tx.update(members).set(patch).where(eq(members.id, id)).returning();
+            if (after && !(after.active && isMaintainer(after))) await endOperatorConnections(tx, id);
+            return after;
+          });
           if (!before || !row) return c.json(notFound, 404);
           // The chat follows (NB-ADR-0014): out with the account, and the same role.
           if (before.active && !row.active) await tellChat(env.chatSso, logger, row, "closed");

@@ -581,11 +581,16 @@ export const outboxDraftInput = z
     body: outboxBody,
     relatedTable: z.enum(OUTBOX_RELATED_TABLES).optional(),
     relatedId: z.string().trim().min(1).max(100).optional(),
+    /** The Message-ID of the email this answers, as GET /admin/inbound/:id gives it. */
+    inReplyTo: z.string().trim().max(500).regex(/^<[^\s<>]+>$/, "A Message-ID, like <abc@mail.example>").optional(),
   })
   .refine((d) => (d.relatedTable === undefined) === (d.relatedId === undefined), {
     message: "Send relatedTable and relatedId together",
   });
 export type OutboxDraftInput = z.infer<typeof outboxDraftInput>;
+
+/** POST /admin/outbox/:id/send-exact — the email as the maintainer saw it. Refused if it reads differently now. */
+export const outboxExactInput = z.object({ to: z.string().max(320), subject: z.string().max(1000), body: z.string().max(20_000) });
 
 /** PATCH /admin/outbox/:id — edit a pending email before someone approves it. */
 export const outboxUpdateInput = z

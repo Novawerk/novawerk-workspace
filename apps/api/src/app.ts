@@ -6,6 +6,7 @@
 // next:
 // - pagination on the admin lists; rate limiting on the public POSTs
 
+import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
 import { createFactory } from "hono/factory";
 import { HTTPException } from "hono/http-exception";
@@ -21,6 +22,8 @@ import { authRoutes } from "./routes/auth.js";
 import { boardRoutes } from "./routes/board.js";
 import { contribRoutes } from "./routes/contrib.js";
 import { mcpRoutes } from "./mcp.js";
+import { operatorMcpRoutes } from "./operator/mcp.js";
+import { operatorOAuthRoutes, operatorWellKnownRoutes } from "./operator/oauth.js";
 import { TokenGate } from "./token-gate.js";
 import { devGitHubRoutes } from "./dev-github.js";
 import { cronRoutes } from "./routes/cron.js";
@@ -84,6 +87,29 @@ export function createApp(deps: AppDeps) {
 
   const tokens = new TokenGate(deps.db, deps.env.webReadKey);
 
+  const onError = (err: Error, c: Context<ApiEnv>) => {
+    // A task board rule said no (@nw/tasks): its own status, and the field when there is one.
+    if (err instanceof TaskRuleError) {
+      return c.json(err.field ? { error: err.message, issues: { [err.field]: [err.message] } } : { error: err.message }, err.httpStatus);
+    }
+    if (err instanceof HTTPException) return c.json({ error: err.message || "Bad request" }, err.status);
+    // Postgres gave up on one of two transactions waiting on each other (deadlock 40P01,
+    // serialization 40001). Nothing was written; the request can simply run again.
+    if (pgCodeOf(err) === "40P01" || pgCodeOf(err) === "40001") {
+      return c.json({ error: "Someone else changed this at the same moment. Try again." }, 409);
+    }
+    logger.error("[api] unhandled error:", err);
+    return c.json({ error: "Something went wrong on our side" }, 500);
+  };
+
+  const admin = adminRoutes({ ...deps, logger });
+  // The operator MCP server calls the admin routes in-process, so they check and validate exactly
+  // as they do for the admin panel.
+  const inProcess = new Hono<ApiEnv>().route("/admin", admin);
+  inProcess.notFound((c) => c.json(notFound, 404));
+  inProcess.onError(onError);
+  const callAdmin = async (path: string, init: RequestInit) => inProcess.request(path, init);
+
   const app = factory
     .createApp()
     .use("/health", publicCors)
@@ -102,27 +128,18 @@ export function createApp(deps: AppDeps) {
     .route("/auth", auth)
     .route("/contrib", contribRoutes(deps, tokens, contributorOrigins))
     .route("/mcp", mcpRoutes({ ...deps, logger }, tokens))
-    .route("/admin", adminRoutes({ ...deps, logger }))
+    .route("/admin", admin)
+    // Claude as an operator (NB-ADR-0015): the consent page and tokens, then the MCP server.
+    .route("/.well-known", operatorWellKnownRoutes(deps))
+    .route("/operator", operatorOAuthRoutes({ ...deps, logger }))
+    .route("/operator/mcp", operatorMcpRoutes({ ...deps, logger }, callAdmin))
     .route("/cron", cronRoutes({ ...deps, logger }))
     .route("/exports", postExportRoutes(deps))
     .route("/webhooks", webhookRoutes({ ...deps, logger }))
     .route("/dev/github", devGitHubRoutes({ ...deps, logger }));
 
   app.notFound((c) => c.json(notFound, 404));
-  app.onError((err, c) => {
-    // A task board rule said no (@nw/tasks): its own status, and the field when there is one.
-    if (err instanceof TaskRuleError) {
-      return c.json(err.field ? { error: err.message, issues: { [err.field]: [err.message] } } : { error: err.message }, err.httpStatus);
-    }
-    if (err instanceof HTTPException) return c.json({ error: err.message || "Bad request" }, err.status);
-    // Postgres gave up on one of two transactions waiting on each other (deadlock 40P01,
-    // serialization 40001). Nothing was written; the request can simply run again.
-    if (pgCodeOf(err) === "40P01" || pgCodeOf(err) === "40001") {
-      return c.json({ error: "Someone else changed this at the same moment. Try again." }, 409);
-    }
-    logger.error("[api] unhandled error:", err);
-    return c.json({ error: "Something went wrong on our side" }, 500);
-  });
+  app.onError(onError);
 
   return app;
 }

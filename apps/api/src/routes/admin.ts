@@ -18,6 +18,7 @@ import { boardAdminRoutes } from "./admin/board.js";
 import { cardRoutes } from "./admin/cards.js";
 import { documentRoutes } from "./admin/documents.js";
 import { financeRoutes } from "./admin/finance.js";
+import { inboundRoutes } from "./admin/inbound.js";
 import { inboxRoutes } from "./admin/inbox.js";
 import { memberRoutes } from "./admin/members.js";
 import { metricsRoutes } from "./admin/metrics.js";
@@ -56,6 +57,7 @@ const ADMIN_ONLY = [
   "/submissions",
   "/applications",
   "/outbox",
+  "/inbound",
   "/partners",
   "/finance",
   "/subscribers",
@@ -93,6 +95,7 @@ export function adminRoutes(deps: AdminDeps) {
     .route("/members", memberRoutes(deps))
     .route("/metrics", metricsRoutes(deps))
     .route("/outbox", outboxRoutes(deps))
+    .route("/inbound", inboundRoutes(deps))
     // Lifecycle first: its GET /projects/board must win over GET /projects/:id.
     .route("/projects", projectLifecycleRoutes(deps))
     .route("/projects", projectFileRoutes(deps))

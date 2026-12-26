@@ -60,12 +60,18 @@ accounts, DNS, secrets), `runbook.md` (operations, restore), `security.md`, `ana
   `docs/architecture.md`, "Contributor task board". One session cookie (`nw_session`) for the
   site, the admin panel and the API; personal access tokens never reach `/admin`. A maintainer's
   token with `projects:write` adds and edits portfolio projects over MCP only (`create_project`);
-  `portfolio/<slug>.json` and the Import project workflow do the same from the repo. Tests in
+  `portfolio/<slug>.json` and the Import project workflow do the same from the repo. The one other
+  way into `/admin` is the operator MCP server (`/operator/mcp`, NB-ADR-0015): a maintainer connects
+  Claude once with OAuth and it calls the admin routes as them. A new `/admin` route goes into
+  `apps/api/src/operator/catalogue.ts` with its level (`read`, `act`, or `final` for what can't be
+  undone), or is left out there with a reason; a test checks. Tests in
   `apps/api/test/admin-access.test.ts` walk every `/admin` route: keep them passing.
 - **Outbound email is gated.** Anything sent to someone outside Novawerk goes into `outbox`
   and waits for a maintainer's approval:
   - agents only call `queueEmail()`; agent workflows never get `RESEND_API_KEY` (a test enforces it);
-  - the API's approve route calls `approveEmail()` then `sendApproved()`;
+  - the API's approve route calls `approveEmail()` then `sendApproved()`. Claude as an operator
+    (NB-ADR-0015) sends our unedited pitch templates once the maintainer decided on the pitch
+    (`send-template`), and any other email only as the maintainer saw it (`send-exact`);
   - `notifyTeam()` may only email a novawerk.io inbox and needs no approval;
   - `sendSignInCode()` sends a fixed template with a sign-in code to the address signing in or
     signing up (NB-ADR-0014);

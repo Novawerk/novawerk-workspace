@@ -141,7 +141,8 @@ export async function acceptApplication(
 
     let memberCreated = false;
     if (member && !member.active) {
-      [member] = await tx.update(members).set({ active: true }).where(eq(members.id, member.id)).returning();
+      // They come back as a member. Being a maintainer again is a decision of its own, in Members.
+      [member] = await tx.update(members).set({ active: true, role: "member" }).where(eq(members.id, member.id)).returning();
     }
     if (!member) {
       let id: string;

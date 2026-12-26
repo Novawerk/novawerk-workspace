@@ -2,13 +2,13 @@
 // Tables live in ./schema.ts; this file adds the connection factory and the small query
 // surface the agents use. Apps are free to query with Drizzle directly.
 
-import { desc, eq, gte } from "drizzle-orm";
+import { and, desc, eq, gte, isNull } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import pg from "pg";
 
 import * as schema from "./schema.js";
-import { documents, financeLedger, members, partners } from "./schema.js";
+import { documents, financeLedger, members, operatorConnections, partners } from "./schema.js";
 import type { FinanceEntry, Member, NewDocument, NewPartner, Partner } from "./schema.js";
 
 export * from "./schema.js";
@@ -27,6 +27,17 @@ export type Database = PgDatabase<PgQueryResultHKT, typeof schema>;
 export function createDb(databaseUrl: string): NodePgDatabase<typeof schema> {
   const pool = new pg.Pool({ connectionString: databaseUrl });
   return drizzle(pool, { schema });
+}
+
+/**
+ * Disconnect Claude from someone who stops running Novawerk: demoted, suspended or closed
+ * (NB-ADR-0015). Call it with the change itself, so nothing wakes up if the role comes back.
+ */
+export async function endOperatorConnections(db: Database, memberId: string, now = new Date()): Promise<void> {
+  await db
+    .update(operatorConnections)
+    .set({ revokedAt: now })
+    .where(and(eq(operatorConnections.memberId, memberId), isNull(operatorConnections.revokedAt)));
 }
 
 /** The query surface the agents depend on. Kept small on purpose. */

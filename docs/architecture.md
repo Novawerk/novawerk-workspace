@@ -121,7 +121,8 @@ Agents write `records/` only through `@nw/records`' `RecordStore`, which accepts
 Every email to someone outside Novawerk goes through the `outbox` table.
 
 1. An agent calls `queueEmail()` → a `pending` row. That function cannot send.
-2. A member approves (`approveEmail()`, records who and when) or rejects it in the admin panel.
+2. A member approves (`approveEmail()`, records who and when) or rejects it in the admin panel, or
+   has Claude do it (below).
 3. `sendApproved()` is the only path to Resend. It refuses unless the row is approved by a member
    and has never been sent. It first claims the row with a conditional update
    (`status = 'approved' AND sent_at IS NULL`), so two senders racing on one row send it once.
@@ -209,6 +210,31 @@ featured, order and slug stay with maintainers. The API enforces all of it (`app
 maintainer-only routes answer 403, and a project a member isn't on answers 404. Project files live in
 the private Blob store with a `documents.project_id`. Decision:
 NB-ADR-0008.
+
+## Claude as an operator
+
+A maintainer can run the admin side by asking Claude, without signing in each time (NB-ADR-0015).
+They add `https://api.novawerk.io/operator/mcp` to Claude as a custom connector and press Allow
+once on our consent page. Code: `apps/api/src/operator/`.
+
+- **Same routes, same rules.** The MCP server has five tools (`overview`, `list_actions`, `read`,
+  `act`, `act_final`) over a list of `/admin` routes (`catalogue.ts`). It calls each route in-process
+  as the maintainer, so validation, roles and the outbox gate are the admin panel's own.
+- **Three levels.** `read` changes nothing. `act` is the day-to-day: edits, and decisions on pitches
+  and plans. Choosing or declining a plan and dropping a waiting email can't be undone either, but
+  they are the daily decisions this exists for. `final` is the rest of what can't be undone: an email we wrote leaves, something is deleted or overwritten,
+  an account closes. It only runs through `act_final`, which needs the maintainer's own words in
+  `approval`. The API can't check those words; it records them.
+- **What leaves by email.** Our acceptance and decline templates, unedited, once the maintainer decided
+  on the pitch (`send-template`), unless a name in it looks like a link. Any other outbox email only as the maintainer saw it: Claude sends
+  recipient, subject and text along, and the API refuses if the email reads differently
+  (`send-exact`). Task board decisions mail their fixed notices as always, with Claude's note quoted.
+- **Email.** `GET /admin/inbound` reads mail to info@ from Resend. An answer is an outbox email with
+  `inReplyTo`, so it lands in the same conversation.
+- **Log.** Every change writes an `operator_actions` row before it runs: what, why, the approval, the
+  result. Not the content. Maintainers see everyone's at `https://api.novawerk.io/operator`, and
+  disconnect there. Each new connection is announced to info@.
+- **Browser only:** who is a maintainer, lifting a suspension, reopening an account from Members, sign-in, file uploads and downloads.
 
 ## Per-member isolation
 
