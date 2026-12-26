@@ -1,52 +1,50 @@
-// The board's filters live in the URL (/tasks?area=web,api&status=open&view=board), so a filtered
-// board can be shared and Back works. Pure: used by the page and its tests.
+// The board's state lives in the URL (/tasks?status=done&area=web&q=outbox), so a filtered board
+// can be shared and Back works. The page already holds the tasks, so filtering happens here, in
+// the browser. Pure: used by the page and its tests.
 
-import {
-  TASK_AREAS,
-  TASK_SIZES,
-  TASK_SORTS,
-  TASK_STATUS_FILTERS,
-  type TaskArea,
-  type TaskSize,
-  type TaskSort,
-  type TaskStatusFilter,
-} from "@nw/contracts";
+import { TASK_AREAS, TASK_SIZES, type PublicTask, type TaskArea, type TaskSize } from "@nw/contracts";
 
-export type BoardView = "list" | "board";
+import { AREA_LABELS } from "../../components/board/labels";
+
+/** What a visitor can do with a task: take it, watch it being built, weigh in on it, or look back. */
+export const BOARD_TABS = ["open", "building", "ideas", "done"] as const;
+export type BoardTab = (typeof BOARD_TABS)[number];
 
 export type Filters = {
+  tab: BoardTab;
   q: string;
-  area: TaskArea[];
-  size: TaskSize[];
-  status: TaskStatusFilter;
-  skills: string;
-  sort: TaskSort;
-  view: BoardView;
+  area: TaskArea | "";
+  size: TaskSize | "";
   /** "My tasks" (/tasks?mine=1). */
   mine: boolean;
 };
 
-export const DEFAULT_FILTERS: Filters = { q: "", area: [], size: [], status: "active", skills: "", sort: "updated", view: "list", mine: false };
+export const DEFAULT_FILTERS: Filters = { tab: "open", q: "", area: "", size: "", mine: false };
 
-const listOf = <T extends string>(value: string | null, options: readonly T[]): T[] =>
+/** `?status=` values, with the ones older links use (the board had nine status filters). */
+const TAB_OF_STATUS: Record<string, BoardTab> = {
+  building: "building",
+  in_progress: "building",
+  in_review: "building",
+  ideas: "ideas",
+  suggested: "ideas",
+  done: "done",
+};
+
+/** The first known value: older links could list several ("area=web,api"). */
+const firstOf = <T extends string>(value: string | null, options: readonly T[]): T | "" =>
   (value ?? "")
     .split(",")
     .map((s) => s.trim())
-    .filter((s): s is T => (options as readonly string[]).includes(s))
-    .filter((s, i, all) => all.indexOf(s) === i);
-
-const oneOf = <T extends string>(value: string | null, options: readonly T[], fallback: T): T =>
-  (options as readonly string[]).includes(value ?? "") ? (value as T) : fallback;
+    .find((s): s is T => (options as readonly string[]).includes(s)) ?? "";
 
 export function filtersFrom(params: URLSearchParams): Filters {
   return {
-    q: (params.get("q") ?? "").slice(0, 100),
-    area: listOf(params.get("area"), TASK_AREAS),
-    size: listOf(params.get("size"), TASK_SIZES),
-    status: oneOf(params.get("status"), TASK_STATUS_FILTERS, "active"),
-    skills: (params.get("skills") ?? "").trim().toLowerCase().slice(0, 40),
-    sort: oneOf(params.get("sort"), TASK_SORTS, "updated"),
-    view: params.get("view") === "board" ? "board" : "list",
+    tab: TAB_OF_STATUS[params.get("status") ?? ""] ?? "open",
+    // The search covers skills, so an older ?skills= link becomes a search.
+    q: (params.get("q") ?? params.get("skills") ?? "").slice(0, 100),
+    area: firstOf(params.get("area"), TASK_AREAS),
+    size: firstOf(params.get("size"), TASK_SIZES),
     mine: params.has("mine"),
   };
 }
@@ -55,30 +53,54 @@ export function filtersFrom(params: URLSearchParams): Filters {
 export function filtersToSearch(f: Filters): string {
   const p = new URLSearchParams();
   if (f.mine) p.set("mine", "1");
+  if (f.tab !== "open") p.set("status", f.tab);
   if (f.q.trim()) p.set("q", f.q.trim());
-  if (f.area.length) p.set("area", f.area.join(","));
-  if (f.size.length) p.set("size", f.size.join(","));
-  if (f.status !== "active") p.set("status", f.status);
-  if (f.skills) p.set("skills", f.skills);
-  if (f.sort !== "updated") p.set("sort", f.sort);
-  if (f.view !== "list") p.set("view", f.view);
-  return p.toString().replace(/%2C/g, ",");
+  if (f.area) p.set("area", f.area);
+  if (f.size) p.set("size", f.size);
+  return p.toString();
 }
 
-/** GET /public/tasks's query for these filters (the view and "mine" aren't the API's business). */
-export function filtersToApiQuery(f: Filters, cursor?: string | null): string {
-  const p = new URLSearchParams();
-  if (f.area.length) p.set("area", f.area.join(","));
-  if (f.size.length) p.set("size", f.size.join(","));
-  if (f.status !== "active") p.set("status", f.status);
-  if (f.skills) p.set("skills", f.skills);
-  if (f.q.trim()) p.set("q", f.q.trim());
-  if (f.sort !== "updated") p.set("sort", f.sort);
-  if (cursor) p.set("cursor", cursor);
-  return p.toString().replace(/%2C/g, ",");
+/** Search, area and size narrow the list; the tab doesn't count as a filter. */
+export const isFiltered = (f: Filters) => !!(f.q.trim() || f.area || f.size);
+
+/** The tab a task is on; null for closed, declined and duplicate ones (their pages still open). */
+export function tabOf(task: Pick<PublicTask, "status">): BoardTab | null {
+  switch (task.status) {
+    case "open":
+      return "open";
+    case "assigned":
+    case "in_review":
+      return "building";
+    case "suggested":
+      return "ideas";
+    case "done":
+      return "done";
+    default:
+      return null;
+  }
 }
 
-/** How many filters differ from the default ("Clear 2 filters"). The view doesn't count. */
-export function activeFilterCount(f: Filters): number {
-  return f.area.length + f.size.length + (f.skills ? 1 : 0) + (f.status !== "active" ? 1 : 0) + (f.q.trim() ? 1 : 0) + (f.sort !== "updated" ? 1 : 0);
+/** Every word must appear in the id, title, summary, skills or area. "42" also finds NW-42. */
+export function matchesFilters(task: PublicTask, f: Pick<Filters, "q" | "area" | "size">): boolean {
+  if (f.area && task.area !== f.area) return false;
+  if (f.size && task.size !== f.size) return false;
+  const words = f.q.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return true;
+  const text = [task.id, task.title, task.summary, ...task.skills, task.area ?? "", task.area ? AREA_LABELS[task.area] : ""].join(" ").toLowerCase();
+  return words.every((w) => text.includes(w));
 }
+
+const sizeRank = (t: PublicTask) => (t.size ? TASK_SIZES.indexOf(t.size) : TASK_SIZES.length);
+
+/**
+ * Open: nobody's plan yet first, then the smallest. Ideas: the most +1s first. The others keep
+ * the API's order (last change first).
+ */
+export function sortForTab(tasks: PublicTask[], tab: BoardTab): PublicTask[] {
+  if (tab === "open") return [...tasks].sort((a, b) => Number(a.proposalCount > 0) - Number(b.proposalCount > 0) || sizeRank(a) - sizeRank(b));
+  if (tab === "ideas") return [...tasks].sort((a, b) => b.voteCount - a.voteCount);
+  return tasks;
+}
+
+/** S and M: work that fits into evenings, so a good first task. */
+export const isSmall = (task: Pick<PublicTask, "size">) => task.size === "S" || task.size === "M";

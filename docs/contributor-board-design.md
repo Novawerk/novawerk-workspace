@@ -127,28 +127,38 @@ release a task if life gets busy), three featured open tasks, **Work with your c
 States: visitor · signed in · arrived from `/join` (info note).
 
 ### /tasks
-Header with counts (open · in progress · done this season), **Suggest a task**, List / Board
-toggle. Filters: search (title or id), area chips (multi), size chips (multi), status (Active =
-default, Suggested, Open, Has proposals, In progress, In review, Done, Closed, All), skills
-select, "Clear N filters".
-On a phone, area and status chips scroll sideways in one row.
+Redesigned in December 2026: what you can take comes first, and each row says why it matters and
+how long it takes. (Before: six rows of filters, nine status chips and a six-column board view.)
 
-- **List row**: id · title · area · skills · posts · updated · size badge · status
-  ("Open", "3 proposals", "In progress · @mira", "In review · PR #212", "Done · +1 Werk").
-- **Board**: six columns (Suggested, Open, Proposals, In progress, In review, Done); scrolls
-  sideways on a phone.
-- **Empty (filters)**: "No tasks match these filters" + Clear filters + Suggest a task.
+- **Header**: one sentence on how it works, and **Suggest a task**.
+- **Four tabs**, with counts: **Open** (default; tasks with proposals too), **In progress**
+  (assigned and in review), **Ideas** (suggestions, most +1s first), **Done**. Closed, declined
+  and duplicate tasks aren't listed; their pages still open.
+- **One row of filters**: search (id, title, summary, skills, area; every word), part of Novawerk,
+  how long it takes. Ideas have only the search. The page holds the tasks already, so filtering
+  is instant; tab and filters are in the URL, and links to the older filters still work.
+- **Open** has two groups: **Good first tasks** (S and M) and **Bigger pieces** (L and XL). Tasks
+  nobody proposed on come first, then the smallest.
+- **Row**: title, summary, then id · area · up to three skills. On the right: the time and the
+  size with its Werk for an open task ("About a week of evenings", "Size M, 3 Werk", "2
+  proposals"), the status and who for the rest.
+- **Below Open**: suggesting without code, and connecting your agent.
+- **Empty**: each tab says what will be there and what to do now; a search with no match offers
+  "Clear search and filters".
 - **My tasks** (`/tasks?mine`): tasks assigned to me and pending proposals; empty state points
   to open tasks.
 
 ### /tasks/NW-42
-Main: id + status, title, one-line summary, **What and why**, **Done when** (acceptance
+Main: status, time and area, title, one-line summary, **What and why**, **Done when** (acceptance
 criteria; ticked when done), **Proposals** (count, list with handle, rough timeline, date, state:
 Pending / Chosen / Not chosen), **Discussion** (posts and one level of replies; Reply and
 Report; "via agent · <token name>" tag on posts made with a token; Novawerk tag on members).
-Side: the action card, facts (size, area, skills, assignee, pull request, updated), status
-timeline (done steps filled, future steps hollow). On a phone the action card moves under the
-title and the side cards follow the main column.
+Proposals show only when there are some.
+Side: the action card; while someone can still propose, **How to take it** (four steps, "Copy for
+your agent" and the guide); facts (size, area, where the code is, skills, assignee and pull
+request once there are some, updated); the history (future steps hollow once someone works on it).
+On a phone the action card moves under the title, "How to take it" follows "Done when", and the
+other side cards follow the main column.
 
 Action card by viewer and state:
 

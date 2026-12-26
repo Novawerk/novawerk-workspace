@@ -4,8 +4,10 @@ import type { MyProposal, MyTasks, ProposalResult, PublicPerson, PublicTask, Pub
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import { AreaChip, Chip, KindChip, Markdown, Note, Person, SizeBadge, StatusLabel } from "@/components/board/bits";
+import { Chip, KindChip, Markdown, Note, Person, SizeBadge, StatusLabel } from "@/components/board/bits";
 import {
+  AREA_LABELS,
+  AREA_PATHS,
   boardState,
   ETA_LABELS,
   formatDate,
@@ -13,6 +15,7 @@ import {
   plural,
   prLabel,
   safeHref,
+  SIZE_TIME,
   WHERE_LABELS,
   type BoardState,
 } from "@/components/board/labels";
@@ -26,6 +29,7 @@ import { useMe, useSession, useToast } from "@/lib/session";
 import { AssigneePanel } from "./assignee-panel";
 import { Discussion } from "./discussion";
 import { ProposeDialog } from "./propose-dialog";
+import { taskMarkdown } from "./task-markdown";
 
 type Viewer = { task?: PublicTaskDetail; mine?: MyProposal | null; drafts?: MyProposal[]; held?: PublicTask[] };
 
@@ -146,6 +150,9 @@ export function TaskView({ initial }: { initial: PublicTaskDetail }) {
     await refreshAll();
   };
 
+  /** Nobody holds it and I have no plan on it: say how taking it works. */
+  const canPropose = task.status === "open" && !myPending && drafts.length === 0;
+
   const action = (
     <ActionCard
       task={task}
@@ -176,9 +183,10 @@ export function TaskView({ initial }: { initial: PublicTaskDetail }) {
       <div className="grid items-start gap-5 pt-6 pb-16 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
         <article className="min-w-0">
           <div className="grid gap-3.5">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="font-mono text-muted">{task.id}</span>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <StatusLabel task={task} />
+              {task.size ? <span className="text-sm text-muted">{SIZE_TIME[task.size]}</span> : null}
+              {task.area ? <span className="text-sm text-muted">{AREA_LABELS[task.area]}</span> : null}
             </div>
             <h1 className="max-w-[22ch] text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{task.title}</h1>
             <p className="max-w-[60ch] text-[17px] text-muted">{task.summary}</p>
@@ -200,7 +208,7 @@ export function TaskView({ initial }: { initial: PublicTaskDetail }) {
             <Note className="mt-6">
               <b>Not chosen this time.</b> {mine.declineNote} <span className="text-muted">Only you see this note.</span>
               <div className="mt-2.5">
-                <Link href="/tasks?status=open" className={buttonSmallOutline}>
+                <Link href="/tasks" className={buttonSmallOutline}>
                   Find another open task
                 </Link>
               </div>
@@ -242,7 +250,13 @@ export function TaskView({ initial }: { initial: PublicTaskDetail }) {
             </section>
           ) : null}
 
-          {task.status === "suggested" || task.kind !== "task" && task.status === "declined" ? null : (
+          {canPropose ? (
+            <div className="mt-8 border border-line bg-paper p-5 lg:hidden">
+              <NextSteps task={task} />
+            </div>
+          ) : null}
+
+          {task.proposals.length === 0 ? null : (
             <section aria-labelledby="proposals" className="mt-8 border-t border-line pt-8">
               <div className="flex flex-wrap items-baseline justify-between gap-3">
                 <h2 id="proposals" className="text-lg font-semibold tracking-tight">
@@ -251,7 +265,6 @@ export function TaskView({ initial }: { initial: PublicTaskDetail }) {
                 <span className="text-[13px] text-muted">Open to read. Decline notes go only to the proposer.</span>
               </div>
               <div className="mt-3.5 grid gap-2.5">
-                {task.proposals.length === 0 ? <p className="text-sm text-muted">No proposals yet.</p> : null}
                 {task.proposals.map((p) => (
                   <article key={p.id} className={`grid gap-2.5 border bg-paper px-[18px] py-4 ${isMe(p.author, myHandle) ? "border-ink" : "border-line"}`}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -291,6 +304,11 @@ export function TaskView({ initial }: { initial: PublicTaskDetail }) {
 
         <aside className="grid gap-4">
           <div className="hidden gap-3 border border-line bg-paper p-5 lg:grid">{action}</div>
+          {canPropose ? (
+            <div className="hidden border border-line bg-paper p-5 lg:block">
+              <NextSteps task={task} />
+            </div>
+          ) : null}
           <Facts task={task} />
           <Timeline task={task} state={state} />
         </aside>
@@ -617,6 +635,47 @@ function ActionCard({
   );
 }
 
+/** What happens after the button, so nobody has to find the guide before they propose. */
+function NextSteps({ task }: { task: PublicTaskDetail }) {
+  const toast = useToast();
+  const steps = [
+    "Propose a plan: what you'll change and how you'll test it. A few sentences are enough.",
+    task.size === "S" ? "The task is yours at once." : "A maintainer picks a plan, within about a week.",
+    <>
+      Open a pull request with <code className="font-mono text-[12px] text-ink">Task: {task.id}</code> in its description.
+    </>,
+    task.werk ? `We review and merge it. ${task.werk} Werk and your name go on the task.` : "We review and merge it. Your name goes on the task.",
+  ];
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(taskMarkdown(task, window.location.origin));
+      toast("Task copied. Paste it into your agent.");
+    } catch {
+      toast("Couldn't copy. Select the text and copy it instead.");
+    }
+  };
+  return (
+    <div className="grid gap-3">
+      <h2 className="text-sm font-semibold">How to take it</h2>
+      <ol className="grid list-decimal gap-1.5 pl-4 text-[13px] text-muted">
+        {steps.map((step, i) => (
+          <li key={i} className="pl-1">
+            {step}
+          </li>
+        ))}
+      </ol>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
+        <button type="button" className={buttonSmallOutline} onClick={copy}>
+          Copy for your agent
+        </button>
+        <Link href="/contribute/guide" className={textLink}>
+          Read the guide
+        </Link>
+      </div>
+    </div>
+  );
+}
+
 function Votes({
   task,
   signedIn,
@@ -695,6 +754,7 @@ function Votes({
 
 function Facts({ task }: { task: PublicTaskDetail }) {
   const pr = safeHref(task.prUrl);
+  const codeUrl = task.area && task.repo === "Novawerk/novawerk-workspace" ? `https://github.com/${task.repo}/tree/main/${AREA_PATHS[task.area]}` : null;
   const row = "grid grid-cols-[96px_minmax(0,1fr)] items-center gap-3 text-sm";
   const dt = "text-[13px] text-muted";
   return (
@@ -729,7 +789,17 @@ function Facts({ task }: { task: PublicTaskDetail }) {
         <div className={row}>
           <dt className={dt}>Area</dt>
           <dd>
-            <AreaChip area={task.area} />
+            {AREA_LABELS[task.area]}
+          </dd>
+        </div>
+      ) : null}
+      {codeUrl && task.area ? (
+        <div className={row}>
+          <dt className={dt}>Code</dt>
+          <dd className="text-[13px]">
+            <a className={`${textLink} font-mono`} href={codeUrl} target="_blank" rel="noopener noreferrer">
+              {AREA_PATHS[task.area]}
+            </a>
           </dd>
         </div>
       ) : null}
@@ -751,22 +821,24 @@ function Facts({ task }: { task: PublicTaskDetail }) {
           </dd>
         </div>
       ) : null}
-      <div className={row}>
-        <dt className={dt}>Assignee</dt>
-        <dd>{task.assignee ? <Person person={task.assignee} avatar /> : <span className="text-[13px] text-muted">Nobody yet</span>}</dd>
-      </div>
-      <div className={row}>
-        <dt className={dt}>Pull request</dt>
-        <dd className="text-[13px]">
-          {pr && task.prUrl ? (
+      {task.assignee ? (
+        <div className={row}>
+          <dt className={dt}>Assignee</dt>
+          <dd>
+            <Person person={task.assignee} avatar />
+          </dd>
+        </div>
+      ) : null}
+      {pr && task.prUrl ? (
+        <div className={row}>
+          <dt className={dt}>Pull request</dt>
+          <dd className="text-[13px]">
             <a className={textLink} href={pr} target="_blank" rel="noopener noreferrer">
               {prLabel(task.prUrl)}
             </a>
-          ) : (
-            <span className="text-muted">None yet</span>
-          )}
-        </dd>
-      </div>
+          </dd>
+        </div>
+      ) : null}
       <div className={row}>
         <dt className={dt}>Updated</dt>
         <dd className="text-[13px]">{formatDate(task.updatedAt)}</dd>
@@ -834,8 +906,9 @@ const EVENT_DOT: Record<PublicTaskEvent["kind"], string> = {
 
 const FUTURE: Record<BoardState, string[]> = {
   suggested: ["Accepted", "Assigned", "In review", "Merged"],
-  open: ["Proposals", "Assigned", "In review", "Merged"],
-  proposed: ["Assigned", "In review", "Merged"],
+  // The action card says what happens next.
+  open: [],
+  proposed: [],
   assigned: ["In review", "Merged"],
   in_review: ["Merged"],
   done: [],
@@ -847,7 +920,9 @@ const FUTURE: Record<BoardState, string[]> = {
  * so). A member's reply is in the thread already, so it stays off the timeline.
  */
 function withStart(task: PublicTaskDetail): PublicTaskEvent[] {
-  const events = task.events.filter((e) => e.kind !== "member_posted");
+  // A draft that was published has both events, and both read "Opened".
+  const published = task.events.some((e) => e.kind === "published");
+  const events = task.events.filter((e) => e.kind !== "member_posted" && !(published && e.kind === "created"));
   const opened = events.some((e) => e.kind === "created" || e.kind === "published" || e.kind === "suggested");
   if (opened) return events;
   const start: PublicTaskEvent = {
@@ -867,7 +942,7 @@ function Timeline({ task, state }: { task: PublicTaskDetail; state: BoardState }
   const events = withStart(task);
   return (
     <div className="grid gap-3 border border-line bg-paper p-5">
-      <h2 className="text-sm font-semibold">Status</h2>
+      <h2 className="text-sm font-semibold">History</h2>
       <ol className="grid">
         {events.map((e, i) => (
           <li key={i} className="relative grid grid-cols-[14px_minmax(0,1fr)] gap-2.5 pb-3 text-[13px]">

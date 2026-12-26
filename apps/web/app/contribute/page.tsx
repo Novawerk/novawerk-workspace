@@ -119,7 +119,7 @@ export default async function ContributePage() {
             <h2 id="open-now" className="text-2xl font-semibold tracking-tight sm:text-3xl">
               Open now
             </h2>
-            <Link href="/tasks?status=open" className={`${textLink} text-sm`}>
+            <Link href="/tasks" className={`${textLink} text-sm`}>
               All open tasks →
             </Link>
           </div>
